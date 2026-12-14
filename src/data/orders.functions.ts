@@ -1,0 +1,72 @@
+import { createServerFn } from "@tanstack/react-start"
+import { z } from "zod"
+
+import {
+  type NewOrder,
+  createOrder,
+  endOwnerSession,
+  isOwnerSession,
+  listOrders,
+  startOwnerSession,
+  updateOrderStatus,
+} from "#/data/orders.server.ts"
+
+const orderSchema = z.object({
+  mode: z.enum(["delivery", "reserva"]),
+  customerName: z.string().trim().min(2).max(80),
+  deliveryAddress: z.string().trim().max(240).nullable(),
+  reservationDate: z.string().trim().max(20).nullable(),
+  reservationTime: z.string().trim().max(10).nullable(),
+  notes: z.string().trim().max(500).nullable(),
+  items: z
+    .array(
+      z.object({
+        name: z.string().max(80),
+        qty: z.number().int().min(1).max(99),
+        price: z.number().min(0).max(999),
+        total: z.number().min(0).max(99999),
+      }),
+    )
+    .min(1)
+    .max(40),
+  total: z.number().min(0).max(99999),
+  payment: z.enum(["yape", "coordinado"]),
+  receiptName: z.string().max(200).nullable(),
+  receiptType: z.string().max(60).nullable(),
+  receiptData: z.string().max(2_600_000).nullable(),
+})
+
+export const submitOrder = createServerFn({ method: "POST" })
+  .validator(orderSchema)
+  .handler(async ({ data }) => {
+    const order: NewOrder = data as NewOrder
+    const row = await createOrder(order)
+    if (!row) throw new Error("No se pudo registrar el pedido")
+    return row
+  })
+
+export const loginOwner = createServerFn({ method: "POST" })
+  .validator(z.object({ pin: z.string().min(4).max(32) }))
+  .handler(async ({ data }) => startOwnerSession(data.pin))
+
+export const logoutOwner = createServerFn({ method: "POST" }).handler(
+  async () => {
+    await endOwnerSession()
+    return { ok: true as const }
+  },
+)
+
+export const getOrders = createServerFn({ method: "GET" }).handler(async () => {
+  if (!(await isOwnerSession())) throw new Error("No autorizado")
+  return listOrders()
+})
+
+export const setOrderStatus = createServerFn({ method: "POST" })
+  .validator(
+    z.object({ id: z.number().int(), status: z.enum(["pending", "paid"]) }),
+  )
+  .handler(async ({ data }) => {
+    if (!(await isOwnerSession())) throw new Error("No autorizado")
+    await updateOrderStatus(data.id, data.status)
+    return { ok: true as const }
+  })

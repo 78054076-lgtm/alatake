@@ -1,0 +1,135 @@
+import {
+  deleteCookie,
+  getCookie,
+  setCookie,
+} from "@tanstack/react-start/server"
+import { eq } from "drizzle-orm"
+import { SignJWT, jwtVerify } from "jose"
+
+import { withDatabase } from "#/db/index.ts"
+import { orders } from "#/db/schema/orders.ts"
+
+const SESSION_SECRET = "ala-take-owner-session-2026"
+const SESSION_COOKIE = "ala_orders_session"
+
+async function signSession() {
+  return new SignJWT({ role: "owner" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setExpirationTime("30d")
+    .sign(new TextEncoder().encode(SESSION_SECRET))
+}
+
+export async function isOwnerSession() {
+  const token = getCookie(SESSION_COOKIE)
+  if (!token) return false
+  try {
+    await jwtVerify(token, new TextEncoder().encode(SESSION_SECRET))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function startOwnerSession(pin: string) {
+  const expected = (process.env.ADMIN_TOKEN ?? "").trim()
+  if (!expected || pin.replace(/\s|\*|\./g, "") !== expected) {
+    return { ok: false as const }
+  }
+  setCookie(SESSION_COOKIE, await signSession(), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: true,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  })
+  return { ok: true as const }
+}
+
+export async function endOwnerSession() {
+  deleteCookie(SESSION_COOKIE, { path: "/" })
+}
+
+export type NewOrder = {
+  mode: "delivery" | "reserva"
+  customerName: string
+  deliveryAddress: string | null
+  reservationDate: string | null
+  reservationTime: string | null
+  notes: string | null
+  items: { name: string; qty: number; price: number; total: number }[]
+  total: number
+  payment: "yape" | "coordinado"
+  receiptName: string | null
+  receiptType: string | null
+  receiptData: string | null
+}
+
+function reference() {
+  const stamp = Date.now().toString(36).toUpperCase().slice(-5)
+  const random = Math.floor(Math.random() * 46656)
+    .toString(36)
+    .toUpperCase()
+    .padStart(3, "0")
+  return `ALA-${stamp}${random}`
+}
+
+export async function createOrder(order: NewOrder) {
+  return withDatabase(async (db) => {
+    const [row] = await db
+      .insert(orders)
+      .values({ ...order, reference: reference() })
+      .returning({ id: orders.id, reference: orders.reference })
+    return row
+  })
+}
+
+export async function listOrders() {
+  return withDatabase(async (db) => {
+    const rows = await db.execute(
+      `select id, reference, mode, customer_name, delivery_address,
+              reservation_date, reservation_time, notes, items, total, payment,
+              receipt_name, receipt_type, receipt_data, status, created_at
+         from orders
+        order by created_at desc
+        limit 200`,
+    )
+    return rows.map((row) => ({
+      id: Number(row.id),
+      reference: String(row.reference),
+      mode: String(row.mode) as "delivery" | "reserva",
+      customerName: String(row.customer_name),
+      deliveryAddress: row.delivery_address
+        ? String(row.delivery_address)
+        : null,
+      reservationDate: row.reservation_date
+        ? String(row.reservation_date)
+        : null,
+      reservationTime: row.reservation_time
+        ? String(row.reservation_time)
+        : null,
+      notes: row.notes ? String(row.notes) : null,
+      items: row.items as {
+        name: string
+        qty: number
+        price: number
+        total: number
+      }[],
+      total: Number(row.total),
+      payment: String(row.payment) as "yape" | "coordinado",
+      receiptName: row.receipt_name ? String(row.receipt_name) : null,
+      receiptType: row.receipt_type ? String(row.receipt_type) : null,
+      receiptData: row.receipt_data ? String(row.receipt_data) : null,
+      status: String(row.status) as "pending" | "paid" | "delivered",
+      createdAt: new Date(String(row.created_at)).toISOString(),
+    }))
+  })
+}
+
+export async function updateOrderStatus(
+  id: number,
+  status: "pending" | "paid" | "delivered",
+) {
+  return withDatabase(async (db) => {
+    await db.update(orders).set({ status }).where(eq(orders.id, id))
+  })
+}

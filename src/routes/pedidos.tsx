@@ -1,0 +1,321 @@
+import { createFileRoute, useHydrated } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
+
+import { formatSoles } from "#/data/menu"
+import {
+  getOrders,
+  loginOwner,
+  logoutOwner,
+  setOrderStatus,
+} from "#/data/orders.functions"
+
+type Order = Awaited<ReturnType<typeof getOrders>>[number]
+
+export const Route = createFileRoute("/pedidos")({ component: OrdersPage })
+
+const STATUS_LABEL: Record<Order["status"], string> = {
+  pending: "Por verificar",
+  paid: "Pagado",
+  delivered: "Entregado",
+}
+
+function OrdersPage() {
+  const hydrated = useHydrated()
+  const [orders, setOrders] = useState<Order[]>([])
+  const [pin, setPin] = useState("")
+  const [authed, setAuthed] = useState<boolean | null>(null)
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [openReceipt, setOpenReceipt] = useState<Order | null>(null)
+
+  const [session, setSession] = useState(0)
+
+  async function load() {
+    try {
+      const rows = await getOrders()
+      setOrders(rows)
+      setAuthed(true)
+    } catch {
+      setAuthed(false)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    getOrders()
+      .then((rows) => {
+        if (!active) return
+        setOrders(rows)
+        setAuthed(true)
+      })
+      .catch(() => {
+        if (active) setAuthed(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [session])
+
+  async function signIn(event: React.FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError("")
+    try {
+      const result = await loginOwner({ data: { pin } })
+      if (!result.ok) {
+        setError("Clave incorrecta.")
+        return
+      }
+      setPin("")
+      setAuthed(true)
+      setSession((value) => value + 1)
+      await load()
+    } catch {
+      setError("No pudimos validar la clave. Intenta otra vez.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function changeStatus(order: Order, status: "pending" | "paid") {
+    setBusy(true)
+    await setOrderStatus({ data: { id: order.id, status } })
+    setBusy(false)
+    await load()
+  }
+
+  if (!hydrated || authed === null) {
+    return <main className="min-h-screen bg-ink" />
+  }
+
+  if (!authed) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-ink px-4 py-16">
+        <form
+          onSubmit={signIn}
+          className="w-full max-w-sm rounded-2xl border border-line bg-ink-2 p-6 sm:p-8"
+        >
+          <p className="eyebrow">Área del negocio</p>
+          <h1 className="mt-2 font-display text-3xl uppercase">
+            Pedidos ALA TAKE
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Ingresa solo para el equipo. Aquí ves los pedidos, los yapeos y las
+            capturas.
+          </p>
+          <label className="mt-6 flex flex-col gap-2 text-[11px] tracking-[0.16em] text-muted uppercase">
+            Clave
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={pin}
+              onChange={(event) => setPin(event.target.value)}
+              className="h-12 rounded-lg border border-line bg-ink px-4 text-sm text-cream outline-none focus:border-orange"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-lg bg-orange text-xs font-bold tracking-[0.18em] text-ink uppercase disabled:opacity-60"
+          >
+            {busy ? "Entrando…" : "Entrar"}
+          </button>
+          {error ? <p className="mt-3 text-xs text-orange">{error}</p> : null}
+          <a
+            href="/"
+            className="mt-5 block text-center text-[11px] tracking-[0.16em] text-muted uppercase hover:text-cream"
+          >
+            Volver a la web
+          </a>
+        </form>
+      </main>
+    )
+  }
+
+  const pending = orders.filter((order) => order.status === "pending").length
+
+  return (
+    <main className="min-h-screen bg-ink px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Área del negocio</p>
+            <h1 className="mt-1 font-display text-[clamp(2rem,5vw,3rem)] uppercase">
+              Pedidos
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              {orders.length} pedidos · {pending} por verificar
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
+            >
+              Actualizar
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutOwner()
+                setAuthed(false)
+              }}
+              className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
+            >
+              Salir
+            </button>
+          </div>
+        </div>
+
+        {orders.length === 0 ? (
+          <p className="mt-10 rounded-2xl border border-line bg-ink-2 p-8 text-center text-sm text-muted">
+            Aún no hay pedidos. Los pedidos de la web aparecen aquí.
+          </p>
+        ) : (
+          <ul className="mt-6 space-y-3">
+            {orders.map((order) => (
+              <li
+                key={order.id}
+                className="rounded-2xl border border-line bg-ink-2 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-lg uppercase">
+                      {order.reference}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {new Date(order.createdAt).toLocaleString("es-PE")} ·{" "}
+                      {order.mode === "delivery"
+                        ? "Delivery"
+                        : "Reserva en casa"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase ${
+                        order.status === "pending"
+                          ? "bg-orange/20 text-orange"
+                          : "bg-emerald-500/15 text-emerald-300"
+                      }`}
+                    >
+                      {STATUS_LABEL[order.status]}
+                    </span>
+                    <span className="font-display text-xl text-cream">
+                      {formatSoles(order.total)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid gap-2 text-xs text-muted sm:grid-cols-2">
+                  <p>
+                    Cliente:{" "}
+                    <span className="text-cream">{order.customerName}</span>
+                  </p>
+                  <p>
+                    Pago:{" "}
+                    <span className="text-cream">
+                      {order.payment === "yape" ? "Yape" : "Coordinar"}
+                    </span>
+                  </p>
+                  {order.mode === "delivery" ? (
+                    <p className="sm:col-span-2">
+                      Dirección:{" "}
+                      <span className="text-cream">
+                        {order.deliveryAddress}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="sm:col-span-2">
+                      Visita:{" "}
+                      <span className="text-cream">
+                        {order.reservationDate} {order.reservationTime}
+                      </span>
+                    </p>
+                  )}
+                  {order.notes ? (
+                    <p className="sm:col-span-2">Indicaciones: {order.notes}</p>
+                  ) : null}
+                </div>
+
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {order.items.map((item) => (
+                    <li
+                      key={item.name}
+                      className="rounded-lg border border-line px-2 py-1 text-[11px] text-cream"
+                    >
+                      {item.qty}× {item.name}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {order.receiptData ? (
+                    <button
+                      type="button"
+                      onClick={() => setOpenReceipt(order)}
+                      className="inline-flex h-9 items-center rounded-lg bg-cream px-3 text-[10px] font-bold tracking-[0.14em] text-ink uppercase"
+                    >
+                      Ver captura de Yape
+                    </button>
+                  ) : null}
+                  {order.status === "pending" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void changeStatus(order, "paid")}
+                      className="inline-flex h-9 items-center rounded-lg border border-orange px-3 text-[10px] font-bold tracking-[0.14em] text-orange uppercase"
+                    >
+                      Marcar pagado
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void changeStatus(order, "pending")}
+                      className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[10px] font-bold tracking-[0.14em] text-muted uppercase"
+                    >
+                      Volver a pendiente
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {openReceipt ? (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4"
+          role="dialog"
+          aria-label="Captura del yapeo"
+        >
+          <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl bg-ink-2 p-4">
+            <div className="flex items-center justify-between">
+              <p className="font-display uppercase">{openReceipt.reference}</p>
+              <button
+                type="button"
+                onClick={() => setOpenReceipt(null)}
+                className="h-9 w-9 rounded-lg border border-line text-cream"
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
+            <img
+              src={openReceipt.receiptData ?? ""}
+              alt={`Captura del yapeo del pedido ${openReceipt.reference}`}
+              className="mt-3 w-full rounded-xl"
+            />
+            <p className="mt-2 text-center text-xs text-muted">
+              {formatSoles(openReceipt.total)} ·{" "}
+              {openReceipt.receiptName ?? "captura"}
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </main>
+  )
+}
