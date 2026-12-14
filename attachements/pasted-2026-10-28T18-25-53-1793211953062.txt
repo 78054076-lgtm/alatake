@@ -1,0 +1,24 @@
+Sí, es totalmente posible que tus clientes paguen en tu página web con Yape de forma automatizada según el precio de su carrito de compras. Sin embargo, la forma en que esto funciona depende de la tecnología que uses.
+Yape no tiene un botón de "pago directo" que puedas copiar y pegar tú mismo gratis para que el precio se cargue mágicamente. Para lograr esa experiencia fluida, tienes dos caminos principales:
+
+1. La Vía Automatizada (Pasarelas de Pago)
+
+Es la opción profesional donde el cliente elige "Yape" en tu web, ingresa su número de celular y un Código de Aprobación que saca de su app de Yape. El sistema detecta el monto exacto de la compra, cobra y aprueba el pedido al instante.
+Para implementarlo, debes integrar una pasarela de pago en tu web:
+• Opciones disponibles: Puedes usar plataformas como Culqi, Niubiz, o Izipay.
+• Cómo funciona: Estas empresas ya tienen el botón de Yape listo. Solo debes instalar su plugin en tu web (si usas WooCommerce, Shopify, Odoo, etc.).
+• Costos: Te cobrarán una comisión por cada venta exitosa (usualmente ronda entre el 2.5% y el 3.9% + IGV).
+
+2. La Vía Manual (Gratuita pero requiere validación)
+
+Si no quieres pagar comisiones de pasarelas ni configurar integraciones complejas, puedes hacerlo de forma visual:
+• Cómo funciona: En el momento del pago (Checkout), configuras tu web para que muestre una imagen de tu código QR de Yape o tu número de celular, junto con el texto del precio final.
+• El proceso: El cliente debe abrir su app de Yape, escanear tu QR, escribir el monto exacto manualmente, yapearte y luego subir una captura de pantalla (foto) de su comprobante a tu web para que tú verifiques el pago manualmente antes de enviarle el producto.
+
+⚠️ Aspectos importantes a tomar en cuenta en 2026:
+
+• Límites de Yape Personal: Si usas un Yape personal para tu negocio, recuerda que el límite máximo de recepción es de 5 UIT mensuales (S/ 27,500 al mes). Si mueves más que eso o recibes demasiados yapeos pequeños seguidos, Yape podría congelar tu cuenta por actividad comercial inusual.
+• Yape Empresa: Si te pasas al perfil de Yape Empresa, no tendrás ese límite mensual de recepción, pero Yape te cobrará una comisión del 2.95% sobre tus ventas del día.
+Para recomendarte la mejor opción, cuéntame:
+• ¿Con qué plataforma está construida tu página web? (¿WordPress/WooCommerce, Shopify, Odoo, código propio?)
+• ¿Qué volumen de ventas aproximado planeas recibir al mes?

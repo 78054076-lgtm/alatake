@@ -1,0 +1,70 @@
+
+pero no hay alguna posibilidad de yapear desde la web domas o no se un codigo algo
+
+Para yapear directamente desde la web (es decir, sin que el cliente use su celular o su propia app de Yape), la respuesta corta es no a través de tu cuenta personal, pero sí existe una alternativa técnica utilizando código si utilizas un intermediario.
+Aquí te explico detalladamente la única forma en la que un programador puede meter código en tu web para cobrar con Yape, y por qué con tu Yape personal estás limitado:
+
+1. El código que necesitas (API de Pasarelas)
+
+Para que el cliente digite su número en tu web, ponga un código y el dinero salga de su Yape hacia tu cuenta, necesitas usar un código llamado API.
+Yape no le da este código a personas naturales con Yape personal. La única forma de obtenerlo es registrándote en una pasarela de pago (como Culqi, Niubiz o Izipay). Ellos te dan el código (o un plugin) que hace exactamente lo que buscas:
+html
+<!-- Ejemplo conceptual de cómo se ve el formulario que se integra en tu web -->
+<form id="pago-yape">
+  <label>Número de Yape:</label>
+  <input type="tel" placeholder="999999999" required>
+  
+  <label>Código de aprobación de 6 dígitos (búscalo en tu app Yape):</label>
+  <input type="number" placeholder="123456" required>
+  
+  <button type="submit">Yapear S/. 50.00 directamente</button>
+</form>
+Usa el código con precaución.
+• Cómo funciona en tu web: El cliente nunca sale de tu página. Inserta su número, genera un código de 6 dígitos desde su app de Yape, lo escribe en tu web y el sistema procesa el pago de inmediato.
+• El requisito indispensable: Para que te den este código de integración, las pasarelas te pedirán obligatoriamente RUC (puede ser RUC 10 como persona con negocio o RUC 20) y una cuenta bancaria comercial. No funciona con el Yape que creaste solo con tu DNI.
+
+2. ¿Por qué no existe un "código casero" para Yape Personal?
+
+Muchos dueños de webs intentan buscar un código en JavaScript o HTML para saltarse este paso, pero técnicamente es imposible por seguridad bancaria.
+Yape es propiedad del BCP. Para que un dinero se mueva de la cuenta del cliente a la tuya de forma automática, el servidor de tu web tiene que hablar directamente con el servidor del banco de manera encriptada. Si Yape permitiera que cualquier código simple de internet retire dinero de sus usuarios sin estas pasarelas certificadas, la aplicación sería completamente insegura y cualquiera podría robar dinero de los celulares.
+
+En conclusión: Tus dos únicas opciones reales en la web
+
+
+Si usas...	¿El cliente paga directo en la web?	Requisitos	Costo
+Yape Personal	No. Tienes que mostrar tu QR para que lo escanee, o mandarlo a WhatsApp para validar la captura manualmente.	Ninguno (solo tu celular).	S/. 0.00 (Gratis).
+Código de Pasarela (Culqi/Izipay)	Sí. Paga directo en la pantalla escribiendo su número y código de aprobación.	Tener RUC y cuenta de banco empresarial.	Comisión por venta (aprox. 3% a 4%).
+
+Si tu meta es que tu negocio se vea "en serio" y automatizado para no estar revisando capturas a mitad de la noche, el siguiente paso no es buscar un código diferente, sino tramitar tu RUC 10 en SUNAT (que es gratis y se hace online) para poder contratar a Culqi o Izipay.
+Si decides dar el paso para formalizarlo con pasarela, dime: ¿Tu web está hecha en WordPress (WooCommerce) o es código propio (HTML/PHP)? Te puedo indicar qué tan difícil es instalar el sistema de pagos según tu plataforma.
+Las respuestas de la IA pueden incluir errores. Para obtener asesoramiento financiero, consulta a un profesional. Más información
+
+no quiero que me descuente
+
+Se entiende perfectamente. Si tu prioridad número uno es cuidar tu dinero y que no te descuenten ni un solo sol en comisiones, tienes que descartar por completo las pasarelas de pago automáticas y Yape Empresa.
+Para mantener el costo en S/ 0.00, la única forma es seguir usando tu Yape Personal. Como ya vimos que la web no puede cobrar directo sin comisiones, la mejor estrategia para que tu web se vea lo más profesional y ordenada posible es el sistema de confirmación manual.
+Aquí tienes las 2 mejores formas de armarlo en tu web para que no te descuenten nada:
+
+Opción 1: El formulario de pago con subida de captura (Recomendado para webs)
+
+En lugar de mandar al cliente a otra app, dejas que haga todo el proceso dentro de tu página web, pero de forma visual:
+1. El cliente llega al final de la compra (Checkout) y elige "Pagar con Yape (Gratis sin recargos)".
+2. La web le muestra una pantalla limpia con:
+	• Tu Código QR de Yape gigante para que lo escanee desde su computadora o capture pantalla.
+	• Tu Número de celular en texto grande para que lo copie si está en el celular.
+	• El Monto exacto que debe yapear.
+3. Abajo de esa información, pones un botón que dice "Subir foto del comprobante".
+4. El cliente te yapea desde su app, le toma captura, la sube a tu web y le da clic a "Finalizar pedido".
+5. A ti te llega un correo o una notificación en tu sistema con el pedido y la foto del yapeo para que verifiques que el dinero entró a tu cuenta antes de entregar el producto.
+
+Opción 2: El botón directo al WhatsApp de ventas
+
+Es el método que usan el 90% de los emprendimientos en Perú que no quieren pagar comisiones:
+1. Al final del carrito de compras, el cliente presiona un botón que dice "Confirmar pago por WhatsApp".
+2. La web lo redirige a tu WhatsApp con un mensaje ya escrito automáticamente: "Hola, quiero pagar mi pedido por S/ [Monto_Total]. Por favor, pásame tu número de Yape".
+3. Tú le respondes con tu número o QR por el chat, él te yapea, te manda la captura y tú le das el visto bueno por ahí mismo.
+
+📌 Consejo de oro para que no pierdas dinero:
+
+Si usas tu Yape Personal para el negocio, solo ten cuidado con el límite mensual. Yape te permite recibir hasta 5 UIT al mes (que en este año 2026 equivale a S/ 27,500). Si tu negocio empieza a vender más de ese monto mensual, Yape te obligará a pasar al perfil de empresa o te bloqueará la cuenta temporalmente. Mientras vendas menos de esa cantidad al mes, puedes seguir usando este método manual completamente gratis.
+Si quieres dejar tu web lista con la Opción 1 (para que suban la foto de la captura a tu página), dime: ¿Tu web está hecha en WordPress/WooCommerce, Shopify o código propio? Te puedo decir qué complemento gratuito o código necesitas para activar la subida de imágenes en el pago.
