@@ -23,6 +23,7 @@ const NAV_LINKS: SectionLink[] = [
   { href: "#carta", label: "La carta" },
   { href: "#pedido", label: "Pedir" },
   { href: "#guia", label: "Cómo se usa" },
+  { href: "/rastreo", label: "Rastrear pedido" },
 ]
 
 function Home() {
