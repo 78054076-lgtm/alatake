@@ -67,7 +67,8 @@ export function OrderSection() {
   const [qty, setQty] = useState(1)
   const [lines, setLines] = useState<Line[]>([])
   const [name, setName] = useState("")
-  const [address, setAddress] = useState("")
+    const [phone, setPhone] = useState("")
+const [address, setAddress] = useState("")
   const [notes, setNotes] = useState("")
   const [reserveDate, setReserveDate] = useState("")
   const [reserveTime, setReserveTime] = useState("")
@@ -129,6 +130,13 @@ export function OrderSection() {
         text: "Añade al menos un producto antes de enviar.",
       })
       return false
+    }  
+    if (phone.replace(/\D/g, "").length < 9) {
+      setStatus({
+        kind: "error",
+        text: "Escribe tu número de WhatsApp o celular (9 dígitos).",
+      })
+      return false
     }
     if (name.trim().length < 2) {
       setStatus({
@@ -181,6 +189,7 @@ export function OrderSection() {
       `Subtotal: ${formatSoles(subtotal)} (delivery no incluido)`,
       "",
       `Nombre: ${name.trim()}`,
+       `Celular / WhatsApp: ${phone.replace(/\D/g, "")}`,
       mode === "delivery"
         ? `Dirección: ${address.trim()}`
         : `Casa: ${HOME_ADDRESS}`,
@@ -232,7 +241,9 @@ export function OrderSection() {
         deliveryAddress: address.trim(),
         reservationDate: reserveDate,
         reservationTime: reserveTime,
-        notes: notes.trim(),
+          notes: [`Tel: ${phone.replace(/\D/g, "")}`, notes.trim()]
+    .filter(Boolean)
+    .join(" · "),
         lines,
       }),
     )
@@ -652,6 +663,20 @@ export function OrderSection() {
                   className={inputClass}
                 />
               </label>
+                          <label className={labelClass}>
+              Tu WhatsApp / Celular
+              <input
+                name="telefono"
+                type="tel"
+                required
+                autoComplete="tel"
+                placeholder="Ej. 987 654 321"
+                maxLength={15}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className={inputClass}
+              />
+            </label>
               {mode === "delivery" ? (
                 <label className={labelClass}>
                   Dirección, distrito y referencia
