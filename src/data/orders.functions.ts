@@ -64,7 +64,7 @@ export const getOrders = createServerFn({ method: "GET" }).handler(async () => {
 
 export const setOrderStatus = createServerFn({ method: "POST" })
   .validator(
-    z.object({ id: z.number().int(), status: z.enum(["pending", "paid", "delivered"])
+    z.object({ id: z.number().int(), status: z.enum(["pending", "paid", "delivered"]) })
   )
   .handler(async ({ data }) => {
     if (!(await isOwnerSession())) throw new Error("No autorizado")
