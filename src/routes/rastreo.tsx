@@ -68,11 +68,10 @@ function RastreoPage() {
   const stepIndex =
     order?.status === "delivered" ? 2 : order?.status === "paid" ? 1 : 0
 
-  const emergencyWa = `https://wa.me{encodeURIComponent(
-    order
-      ? `Hola ALA TAKE, soy ${order.customerName} (${phone}). Necesito ayuda urgente con mi pedido ${order.reference}.`
-      : `Hola ALA TAKE, soy ${name || "cliente"} (${phone}). Necesito ayuda con un pedido.`,
-  )}`
+    const msgWa = order
+    ? `Hola ALA TAKE, soy ${order.customerName} (${phone}). Necesito ayuda urgente con mi pedido ${order.reference}.`
+    : `Hola ALA TAKE, soy ${name || "cliente"} (${phone}). Necesito ayuda con un pedido.`
+  const emergencyWa = `https://wa.me` + `/51902324344?text=${encodeURIComponent(msgWa)}`
 
   return (
     <main className="min-h-screen bg-ink px-4 py-10 text-cream sm:px-6">
