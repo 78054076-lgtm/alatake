@@ -61,6 +61,7 @@ function OrdersPage() {
     const [filter, setFilter] = useState<"all" | "pending" | "paid" | "delivered">("all")
   const [search, setSearch] = useState("")
   const [copiedId, setCopiedId] = useState<number | null>(null)
+    const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
     const [storeOpen, setStoreOpen] = useState(true)
   const [closedMsg, setClosedMsg] = useState("Cerramos por hoy. ¡Volvemos mañana con más alitas!")
   const [soldOutIds, setSoldOutIds] = useState<string[]>([])
@@ -638,14 +639,28 @@ function OrdersPage() {
       Volver a pendiente
     </button>
   ) : null}
-  <button
-    type="button"
-    disabled={busy}
-    onClick={() => void handleDelete(order)}
-    className="inline-flex h-9 items-center rounded-lg border border-red-500/40 px-3 text-[10px] font-bold tracking-[0.14em] text-red-400 uppercase hover:bg-red-500/10"
-  >
-    Borrar
-  </button>
+                     <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (confirmDeleteId !== order.id) {
+                          setConfirmDeleteId(order.id)
+                          window.setTimeout(() => setConfirmDeleteId(null), 4000)
+                          return
+                        }
+                        setConfirmDeleteId(null)
+                        await deleteOrder({ data: { id: order.id } })
+                        void load()
+                      }}
+                      className={`inline-flex h-9 items-center rounded-lg border px-3 text-[10px] font-bold tracking-[0.14em] uppercase transition ${
+                        confirmDeleteId === order.id
+                          ? "border-red-500 bg-red-500 text-white"
+                          : "border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500 hover:text-white"
+                      }`}
+                    >
+                      {confirmDeleteId === order.id ? "¿Confirmar?" : "Borrar"}
+                    </button>
+
 </div>
             
               </li>
