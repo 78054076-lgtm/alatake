@@ -234,7 +234,8 @@ function PayPage() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-[auto_1fr]">
           <div className="rounded-2xl border border-line bg-white p-3">
-            <QrImage value={`YAPE ${YAPE_PHONE} ${YAPE_HOLDER}`} />
+            <img src="/images/yape-qr.png" alt="Código QR de Yape ALA TAKE" className="h-[200px] w-[200px] rounded-lg object-contain" />
+
           </div>
           <div className="rounded-2xl border border-line bg-ink-2 p-5">
             <p className="text-[10px] tracking-[0.18em] text-muted uppercase">
