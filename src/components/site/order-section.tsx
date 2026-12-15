@@ -95,7 +95,16 @@ const [address, setAddress] = useState("")
   }, 0)
   const count = lines.reduce((sum, line) => sum + line.qty, 0)
 
-  function addItem() {
+  function addItem() {  
+    
+    if (store?.soldOutIds.includes(productId)) {
+      setStatus({
+        kind: "error",
+        text: "Este producto está agotado por hoy. Elige otro sabor.",
+      })
+      return
+    }
+
     if (!productId) return
     const amount = Math.min(99, Math.max(1, Math.floor(qty) || 1))
     setLines((current) => {
@@ -384,14 +393,20 @@ const [address, setAddress] = useState("")
                       onChange={(event) => setProductId(event.target.value)}
                       className={inputClass}
                     >
-                      {MENU.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.category === "extras"
-                            ? item.name
-                            : `Alitas · ${item.name}`}{" "}
-                          — {formatSoles(item.price)}
-                        </option>
-                      ))}
+                      
+                      {MENU.map((item) => {
+  const isOut = store?.soldOutIds.includes(item.id)
+  return (
+    <option key={item.id} value={item.id} disabled={isOut}>
+      {item.category === "extras"
+        ? item.name
+        : `Alitas · ${item.name}`}{" "}
+      — {formatSoles(item.price)}
+      {isOut ? " (AGOTADO)" : ""}
+    </option>
+  )
+})}
+
                     </select>
                   </label>
                   <label className={`${labelClass} sm:w-28`}>
