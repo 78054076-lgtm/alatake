@@ -3,11 +3,14 @@ import { z } from "zod"
 
 import {
   type NewOrder,
+  type StoreConfig,
   createOrder,
   endOwnerSession,
+  getStoreConfig,
   isOwnerSession,
   listOrders,
-    removeOrder,
+  removeOrder,
+  saveStoreConfig,
   startOwnerSession,
   updateOrderStatus,
 } from "#/data/orders.server.ts"
@@ -76,5 +79,22 @@ export const deleteOrder = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (!(await isOwnerSession())) throw new Error("No autorizado")
     await removeOrder(data.id)
+    return { ok: true as const }
+  })
+export const fetchStoreConfig = createServerFn({ method: "GET" }).handler(
+  async () => getStoreConfig(),
+)
+
+export const updateStoreConfig = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      isOpen: z.boolean(),
+      closedMessage: z.string().min(3).max(200),
+      soldOutIds: z.array(z.string()),
+    }),
+  )
+  .handler(async ({ data }) => {
+    if (!(await isOwnerSession())) throw new Error("No autorizado")
+    await saveStoreConfig(data as StoreConfig)
     return { ok: true as const }
   })
