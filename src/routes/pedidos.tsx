@@ -285,61 +285,76 @@ function OrdersPage() {
 
   return (
     <main className="min-h-screen bg-ink px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      
+             <div className="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="eyebrow">Área del negocio</p>
-            <h1 className="mt-1 font-display text-[clamp(2rem,5vw,3rem)] uppercase">
-              Pedidos
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {orders.length} pedidos · {pending} por verificar
-            </p>
+            <div className="mt-1 flex items-center gap-3">
+              <h1 className="font-display text-3xl uppercase sm:text-4xl">
+                PEDIDOS
+              </h1>
+              <span className="rounded-full border border-line bg-ink-2 px-3 py-1 text-xs text-muted">
+                {orders.length} pedidos · {pending} por verificar
+              </span>
+            </div>
           </div>
-          <div className="flex gap-2">
-         <button
-  type="button"
-  onClick={() => setSoundOn((s) => !s)}
-  className="inline-flex h-10 items-center rounded-lg border border-orange px-4 text-[10px] font-bold tracking-[0.16em] text-orange uppercase"
->
-  {soundOn ? "🔔 Timbre ON" : "🔕 Activar timbre"}
-</button>
-           
-                      <button
-            type="button"
-            onClick={exportCsv}
-            className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] text-cream uppercase hover:border-orange"
-          >
-            📥 Excel
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowStock((s) => !s)}
-            className="inline-flex h-10 items-center rounded-lg border border-orange/60 bg-orange/10 px-4 text-[10px] font-bold tracking-[0.16em] text-orange uppercase"
-          >
-            ⚙️ Tienda y Stock
-          </button>
 
-<button
-  type="button"
-  onClick={() => void load()}
-  className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
->
-  Actualizar
-</button>
-
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSoundOn((prev) => {
+                  const next = !prev
+                  if (next) playBell()
+                  return next
+                })
+              }}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap uppercase transition ${
+                soundOn
+                  ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                  : "border-orange bg-orange/15 text-orange"
+              }`}
+            >
+              {soundOn ? "🔔 Timbre ON" : "🔕 Timbre"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowStock((s) => !s)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap uppercase transition ${
+                showStock
+                  ? "border-orange bg-orange text-ink"
+                  : "border-orange/60 bg-orange/10 text-orange hover:bg-orange/20"
+              }`}
+            >
+              ⚙️ Tienda y Stock
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-ink-2 px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap text-cream uppercase transition hover:border-orange"
+            >
+              📥 Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-line bg-ink-2 px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap text-cream uppercase transition hover:border-orange"
+            >
+              Actualizar
+            </button>
             <button
               type="button"
               onClick={async () => {
                 await logoutOwner()
                 setAuthed(false)
               }}
-              className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
+              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-line px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap text-muted uppercase transition hover:border-red-400 hover:text-red-300"
             >
               Salir
             </button>
           </div>
         </div>
+
                 {showStock ? (
           <div className="mt-5 rounded-2xl border border-orange/40 bg-ink-2 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
