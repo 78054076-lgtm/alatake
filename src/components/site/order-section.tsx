@@ -17,6 +17,81 @@ type Line = { id: string; qty: number }
 type Mode = "delivery" | "reserva"
 type PayMode = "yape" | "whatsapp"
 
+type DistrictOption = {
+  id: string
+  name: string
+  zone: "Lima Norte" | "Callao" | "Lima Centro" | "Lima Este" | "Lima Sur"
+  fee: number
+}
+
+const STORE_COORDS = { lat: -11.9186, lng: -77.0378 }
+
+const DISTRICTS: DistrictOption[] = [
+  { id: "comas", name: "Comas (Collique, Año Nuevo, La Libertad, Belaunde)", zone: "Lima Norte", fee: 0 },
+  { id: "carabayllo", name: "Carabayllo (El Progreso, Torre Blanca, San Pedro)", zone: "Lima Norte", fee: 0 },
+  { id: "independencia", name: "Independencia (Tahuantinsuyo, Ermitaño, Payet)", zone: "Lima Norte", fee: 3 },
+  { id: "los-olivos", name: "Los Olivos (Pro, Naranjal, Covida, Mercurio)", zone: "Lima Norte", fee: 3 },
+  { id: "puente-piedra", name: "Puente Piedra (Zapallal, Copacabana, Shangrilá)", zone: "Lima Norte", fee: 3 },
+  { id: "smp", name: "San Martín de Porres (Condevilla, Fiori, Chuquitanta)", zone: "Lima Norte", fee: 4.5 },
+  { id: "ancon", name: "Ancón", zone: "Lima Norte", fee: 4.5 },
+  { id: "santa-rosa", name: "Santa Rosa", zone: "Lima Norte", fee: 4.5 },
+  { id: "ventanilla", name: "Ventanilla", zone: "Callao", fee: 4.5 },
+  { id: "mi-peru", name: "Mi Perú", zone: "Callao", fee: 4.5 },
+  { id: "callao-cercado", name: "Callao Cercado", zone: "Callao", fee: 6.5 },
+  { id: "bellavista", name: "Bellavista", zone: "Callao", fee: 6.5 },
+  { id: "carmen-legua", name: "Carmen de la Legua-Reynoso", zone: "Callao", fee: 6.5 },
+  { id: "la-perla", name: "La Perla", zone: "Callao", fee: 6.5 },
+  { id: "la-punta", name: "La Punta", zone: "Callao", fee: 6.5 },
+  { id: "rimac", name: "Rímac (La Florida, Flor de Amancaes)", zone: "Lima Centro", fee: 6.5 },
+  { id: "cercado-lima", name: "Cercado de Lima (Barrios Altos, Santa Beatriz)", zone: "Lima Centro", fee: 6.5 },
+  { id: "brena", name: "Breña", zone: "Lima Centro", fee: 6.5 },
+  { id: "jesus-maria", name: "Jesús María", zone: "Lima Centro", fee: 6.5 },
+  { id: "lince", name: "Lince", zone: "Lima Centro", fee: 6.5 },
+  { id: "pueblo-libre", name: "Pueblo Libre", zone: "Lima Centro", fee: 6.5 },
+  { id: "magdalena", name: "Magdalena del Mar", zone: "Lima Centro", fee: 6.5 },
+  { id: "san-miguel", name: "San Miguel (Maranga, Pando)", zone: "Lima Centro", fee: 6.5 },
+  { id: "la-victoria", name: "La Victoria (Gamarra, Matute, Santa Catalina)", zone: "Lima Centro", fee: 6.5 },
+  { id: "miraflores", name: "Miraflores", zone: "Lima Centro", fee: 8 },
+  { id: "san-isidro", name: "San Isidro", zone: "Lima Centro", fee: 8 },
+  { id: "san-borja", name: "San Borja", zone: "Lima Centro", fee: 8 },
+  { id: "surquillo", name: "Surquillo", zone: "Lima Centro", fee: 8 },
+  { id: "surco", name: "Santiago de Surco (Monterrico, Chacarilla)", zone: "Lima Centro", fee: 8 },
+  { id: "barranco", name: "Barranco", zone: "Lima Centro", fee: 8 },
+  { id: "sjl", name: "San Juan de Lurigancho (Zárate, Canto Grande, Bayóvar)", zone: "Lima Este", fee: 8 },
+  { id: "el-agustino", name: "El Agustino", zone: "Lima Este", fee: 8 },
+  { id: "santa-anita", name: "Santa Anita", zone: "Lima Este", fee: 8 },
+  { id: "san-luis", name: "San Luis", zone: "Lima Este", fee: 8 },
+  { id: "ate", name: "Ate (Vitarte, Huaycán, Santa Clara, Salamanca)", zone: "Lima Este", fee: 10 },
+  { id: "la-molina", name: "La Molina (Camacho, La Planicie, Musa)", zone: "Lima Este", fee: 10 },
+  { id: "chaclacayo", name: "Chaclacayo", zone: "Lima Este", fee: 14 },
+  { id: "chosica", name: "Lurigancho-Chosica (Jicamarca, Cajamarquilla, Ñaña)", zone: "Lima Este", fee: 14 },
+  { id: "cieneguilla", name: "Cieneguilla", zone: "Lima Este", fee: 14 },
+  { id: "chorrillos", name: "Chorrillos (Villa, La Campiña, Matellini)", zone: "Lima Sur", fee: 10 },
+  { id: "sjm", name: "San Juan de Miraflores (Pamplona, Ciudad de Dios)", zone: "Lima Sur", fee: 10 },
+  { id: "vmt", name: "Villa María del Triunfo (Tablada, José Gálvez)", zone: "Lima Sur", fee: 10 },
+  { id: "ves", name: "Villa El Salvador", zone: "Lima Sur", fee: 10 },
+  { id: "lurin", name: "Lurín (Km 40, Julio C. Tello)", zone: "Lima Sur", fee: 14 },
+  { id: "pachacamac", name: "Pachacámac (Manchay)", zone: "Lima Sur", fee: 14 },
+  { id: "punta-hermosa", name: "Punta Hermosa", zone: "Lima Sur", fee: 14 },
+  { id: "punta-negra", name: "Punta Negra", zone: "Lima Sur", fee: 14 },
+  { id: "san-bartolo", name: "San Bartolo", zone: "Lima Sur", fee: 14 },
+  { id: "santa-maria", name: "Santa María del Mar", zone: "Lima Sur", fee: 14 },
+  { id: "pucusana", name: "Pucusana", zone: "Lima Sur", fee: 14 },
+]
+
+const ZONES = ["Lima Norte", "Callao", "Lima Centro", "Lima Este", "Lima Sur"] as const
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const toRad = (v: number) => (v * Math.PI) / 180
+  const R = 6371
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
 const WEEKDAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 const MONTHS = [
   "enero",
@@ -70,6 +145,15 @@ export function OrderSection({ store }: { store?: StoreConfig }) {
   const [lines, setLines] = useState<Line[]>([])
   const [name, setName] = useState("")
     const [phone, setPhone] = useState("")
+    const [districtId, setDistrictId] = useState("comas")
+  const [gpsLink, setGpsLink] = useState("")
+  const [gpsBusy, setGpsBusy] = useState(false)
+  const [gpsInfo, setGpsInfo] = useState("")
+
+  const selectedDistrict =
+    DISTRICTS.find((d) => d.id === districtId) ?? DISTRICTS[0]
+  const shippingFee = mode === "delivery" ? selectedDistrict.fee : 0
+
 const [address, setAddress] = useState("")
   const [notes, setNotes] = useState("")
   const [reserveDate, setReserveDate] = useState("")
@@ -88,12 +172,60 @@ const [address, setAddress] = useState("")
     text: string
   } | null>(null)
   const [paySheet, setPaySheet] = useState<PayMode | null>(null)
-
+ 
   const subtotal = lines.reduce((sum, line) => {
     const item = MENU.find((entry) => entry.id === line.id)
     return sum + (item ? item.price * line.qty : 0)
   }, 0)
+  const grandTotal = subtotal + shippingFee
   const count = lines.reduce((sum, line) => sum + line.qty, 0)
+  
+    function detectGpsLocation() {
+    if (!("geolocation" in navigator)) {
+      setGpsInfo("Tu navegador no soporta GPS. Elige tu distrito manualmente.")
+      return
+    }
+    setGpsBusy(true)
+    setGpsInfo("Calculando distancia desde Collique…")
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords
+        const km = haversineKm(
+          STORE_COORDS.lat,
+          STORE_COORDS.lng,
+          latitude,
+          longitude,
+        )
+                       const mapUrl = "https://google.com" + `/maps?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`
+
+        setGpsLink(mapUrl)
+
+        let autoId = "comas"
+        if (km <= 6.5) autoId = "comas"
+        else if (km <= 11) autoId = "los-olivos"
+        else if (km <= 15) autoId = "smp"
+        else if (km <= 21) autoId = "cercado-lima"
+        else if (km <= 27) autoId = "miraflores"
+        else if (km <= 34) autoId = "ate"
+        else autoId = "lurin"
+
+        setDistrictId(autoId)
+        const found = DISTRICTS.find((d) => d.id === autoId)
+        setGpsInfo(
+          `📍 Ubicación detectada (${km.toFixed(1)} km) · Tarifa: ${
+            found?.fee === 0 ? "GRATIS" : formatSoles(found?.fee ?? 0)
+          }`,
+        )
+        setGpsBusy(false)
+      },
+      () => {
+        setGpsInfo("No se pudo acceder al GPS. Elige tu distrito en la lista.")
+        setGpsBusy(false)
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    )
+  }
+
 
   function addItem() {  
     
@@ -178,7 +310,7 @@ const [address, setAddress] = useState("")
     return true
   }
 
-  function buildMessage() {
+    function buildMessage() {
     const header =
       mode === "delivery"
         ? "¡Hola ALA TAKE! Quiero hacer un pedido con DELIVERY:"
@@ -192,29 +324,35 @@ const [address, setAddress] = useState("")
       })
       .filter(Boolean)
 
+    const cleanDistrict = selectedDistrict.name.split(" (")[0]
     const message = [
       header,
       "",
       ...items,
+      mode === "delivery"
+        ? `• Delivery (${cleanDistrict}): ${shippingFee === 0 ? "GRATIS" : formatSoles(shippingFee)}`
+        : null,
       "",
-      `Subtotal: ${formatSoles(subtotal)} (delivery no incluido)`,
+      `TOTAL: ${formatSoles(grandTotal)}`,
       "",
       `Nombre: ${name.trim()}`,
-       `Celular / WhatsApp: ${phone.replace(/\D/g, "")}`,
+      `Celular / WhatsApp: ${phone.replace(/\D/g, "")}`,
+      mode === "delivery" ? `Distrito: ${cleanDistrict}` : null,
       mode === "delivery"
         ? `Dirección: ${address.trim()}`
         : `Casa: ${HOME_ADDRESS}`,
+      mode === "delivery" && gpsLink ? `GPS: ${gpsLink}` : null,
       mode === "reserva" ? `Día: ${formatHumanDate(reserveDate)}` : null,
       mode === "reserva" ? `Hora: ${formatHumanTime(reserveTime)}` : null,
       notes.trim() ? `Indicaciones: ${notes.trim()}` : null,
-      `PAGO CON YAPE: S/ ${subtotal.toFixed(2)} al ${YAPE_PHONE}`,
+      `PAGO CON YAPE: S/ ${grandTotal.toFixed(2)} al ${YAPE_PHONE}`,
       "",
       "Enviado desde la web de ALA TAKE.",
     ]
       .filter((row) => row !== null)
       .join("\n")
 
-    return { message, total: formatSoles(subtotal) }
+    return { message, total: formatSoles(grandTotal) }
   }
 
   function validateAndBuild() {
@@ -241,21 +379,33 @@ const [address, setAddress] = useState("")
     openWhatsApp()
   }
 
-  function goToPaySheet(payMode: PayMode) {
+    function goToPaySheet(payMode: PayMode) {
     if (!validate()) return
     setPaySheet(payMode)
+    const cleanDistrict = selectedDistrict.name.split(" (")[0]
     window.sessionStorage.setItem(
       "ala-draft",
       JSON.stringify({
         mode,
         customerName: name.trim(),
-        deliveryAddress: address.trim(),
+        deliveryAddress:
+          mode === "delivery"
+            ? `${cleanDistrict} — ${address.trim()}`
+            : "",
         reservationDate: reserveDate,
         reservationTime: reserveTime,
-          notes: [`Tel: ${phone.replace(/\D/g, "")}`, notes.trim()]
-    .filter(Boolean)
-    .join(" · "),
+        notes: [
+          `Tel: ${phone.replace(/\D/g, "")}`,
+          mode === "delivery"
+            ? `Distrito: ${cleanDistrict} (${shippingFee === 0 ? "GRATIS" : formatSoles(shippingFee)})`
+            : "",
+          gpsLink ? `GPS: ${gpsLink}` : "",
+          notes.trim(),
+        ]
+          .filter(Boolean)
+          .join(" · "),
         lines,
+        shippingFee,
       }),
     )
     window.sessionStorage.setItem("ala-paymode", payMode)
@@ -290,7 +440,7 @@ const [address, setAddress] = useState("")
         <PaymentDialog
           key={paySheet}
           mode={paySheet}
-          total={subtotal}
+          total={grandTotal}
           onClose={() => setPaySheet(null)}
           onBack={() => setPaySheet(null)}
           onContinue={paySheet === "yape" ? continueToYape : continueToWhatsApp}
@@ -710,20 +860,56 @@ const [address, setAddress] = useState("")
                 className={inputClass}
               />
             </label>
-              {mode === "delivery" ? (
-                <label className={labelClass}>
-                  Dirección, distrito y referencia
-                  <input
-                    name="direccion"
-                    data-tut="address"
-                    required
-                    autoComplete="street-address"
-                    maxLength={240}
-                    value={address}
-                    onChange={(event) => setAddress(event.target.value)}
-                    className={inputClass}
-                  />
-                </label>
+                            {mode === "delivery" ? (
+                <>
+                  <div className="flex flex-col gap-2 md:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] tracking-[0.16em] text-muted uppercase">
+                        Distrito de entrega (50 distritos Lima y Callao)
+                      </span>
+                      <button
+                        type="button"
+                        disabled={gpsBusy}
+                        onClick={detectGpsLocation}
+                        className="rounded-lg border border-orange/60 bg-orange/15 px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] text-orange uppercase hover:bg-orange hover:text-ink"
+                      >
+                        {gpsBusy ? "Ubicando…" : "📍 Usar mi ubicación GPS"}
+                      </button>
+                    </div>
+                    <select
+                      value={districtId}
+                      onChange={(e) => setDistrictId(e.target.value)}
+                      className={inputClass}
+                    >
+                      {ZONES.map((zone) => (
+                        <optgroup key={zone} label={`── ${zone} ──`}>
+                          {DISTRICTS.filter((d) => d.zone === zone).map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name} —{" "}
+                              {d.fee === 0 ? "GRATIS" : `+${formatSoles(d.fee)}`}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    {gpsInfo ? (
+                      <p className="text-xs text-emerald-400">{gpsInfo}</p>
+                    ) : null}
+                  </div>
+                  <label className={`${labelClass} md:col-span-2`}>
+                    Dirección exacta y referencia
+                    <input
+                      name="direccion"
+                      data-tut="address"
+                      required
+                      autoComplete="street-address"
+                      maxLength={240}
+                      value={address}
+                      onChange={(event) => setAddress(event.target.value)}
+                      className={inputClass}
+                    />
+                  </label>
+                </>
               ) : (
                 <div className={labelClass}>
                   Dirección de la reserva
