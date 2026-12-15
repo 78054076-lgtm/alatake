@@ -7,6 +7,7 @@ import {
   endOwnerSession,
   isOwnerSession,
   listOrders,
+    removeOrder,
   startOwnerSession,
   updateOrderStatus,
 } from "#/data/orders.server.ts"
@@ -63,10 +64,17 @@ export const getOrders = createServerFn({ method: "GET" }).handler(async () => {
 
 export const setOrderStatus = createServerFn({ method: "POST" })
   .validator(
-    z.object({ id: z.number().int(), status: z.enum(["pending", "paid"]) }),
+    z.object({ id: z.number().int(), status: z.enum(["pending", "paid", "delivered"])
   )
   .handler(async ({ data }) => {
     if (!(await isOwnerSession())) throw new Error("No autorizado")
     await updateOrderStatus(data.id, data.status)
+    return { ok: true as const }
+  })
+export const deleteOrder = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    if (!(await isOwnerSession())) throw new Error("No autorizado")
+    await removeOrder(data.id)
     return { ok: true as const }
   })
