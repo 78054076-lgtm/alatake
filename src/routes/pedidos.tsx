@@ -1,14 +1,16 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
-import { formatSoles } from "#/data/menu"
+import { MENU, formatSoles } from "#/data/menu"
 
 import {
   deleteOrder,
+  fetchStoreConfig,
   getOrders,
   loginOwner,
   logoutOwner,
   setOrderStatus,
-} from "#/data/orders.functions"
+  updateStoreConfig,
+} from "#/data/orders.functions"X
 
 type Order = Awaited<ReturnType<typeof getOrders>>[number]
 
@@ -35,6 +37,11 @@ function OrdersPage() {
     const [filter, setFilter] = useState<"all" | "pending" | "paid" | "delivered">("all")
   const [search, setSearch] = useState("")
   const [copiedId, setCopiedId] = useState<number | null>(null)
+    const [storeOpen, setStoreOpen] = useState(true)
+  const [closedMsg, setClosedMsg] = useState("Cerramos por hoy. ¡Volvemos mañana con más alitas!")
+  const [soldOutIds, setSoldOutIds] = useState<string[]>([])
+  const [showStock, setShowStock] = useState(false)
+  const [savingConfig, setSavingConfig] = useState(false)
   const prevCount = useRef<number | null>(null)
   useEffect(() => {
     if (prevCount.current !== null && orders.length > prevCount.current && soundOn) {
@@ -57,6 +64,10 @@ function OrdersPage() {
     try {
       const rows = await getOrders()
       setOrders(rows)
+            const cfg = await fetchStoreConfig()
+      setStoreOpen(cfg.isOpen)
+      setClosedMsg(cfg.closedMessage)
+      setSoldOutIds(cfg.soldOutIds)
       setAuthed(true)
     } catch {
       setAuthed(false)
@@ -135,6 +146,40 @@ function OrdersPage() {
     setCopiedId(order.id)
     window.setTimeout(() => setCopiedId(null), 2000)
   }
+  
+ async function toggleStore(nextOpen: boolean, nextSoldOut = soldOutIds, nextMsg = closedMsg) {
+    setSavingConfig(true)
+    setStoreOpen(nextOpen)
+    setSoldOutIds(nextSoldOut)
+    await updateStoreConfig({
+      data: { isOpen: nextOpen, closedMessage: nextMsg, soldOutIds: nextSoldOut },
+    })
+    setSavingConfig(false)
+  }
+  
+    function exportCsv() {
+    const headers = ["Codigo", "Fecha", "Cliente", "Modalidad", "Total", "Pago", "Estado", "Notas"]
+    const lines = orders.map((o) =>
+      [
+        o.reference,
+        new Date(o.createdAt).toLocaleString("es-PE"),
+        `"${o.customerName}"`,
+        o.mode,
+        o.total,
+        o.payment,
+        o.status,
+        `"${(o.notes ?? "").replaceAll('"', "'")}"`,
+      ].join(","),
+    )
+    const blob = new Blob(["\uFEFF" + [headers.join(","), ...lines].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `ventas-alatake-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+  }
 
   if (!hydrated || authed === null) {
     return <main className="min-h-screen bg-ink" />
@@ -183,6 +228,30 @@ function OrdersPage() {
         </form>
       </main>
     )
+  }
+   
+  function exportCsv() {
+    const headers = ["Codigo", "Fecha", "Cliente", "Modalidad", "Total", "Pago", "Estado", "Notas"]
+    const lines = orders.map((o) =>
+      [
+        o.reference,
+        new Date(o.createdAt).toLocaleString("es-PE"),
+        `"${o.customerName}"`,
+        o.mode,
+        o.total,
+        o.payment,
+        o.status,
+        `"${(o.notes ?? "").replaceAll('"', "'")}"`,
+      ].join(","),
+    )
+    const blob = new Blob(["\uFEFF" + [headers.join(","), ...lines].join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `ventas-alatake-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
   }
 
    const pending = orders.filter((order) => order.status === "pending").length
@@ -235,6 +304,22 @@ function OrdersPage() {
 >
   {soundOn ? "🔔 Timbre ON" : "🔕 Activar timbre"}
 </button>
+           
+                      <button
+            type="button"
+            onClick={exportCsv}
+            className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] text-cream uppercase hover:border-orange"
+          >
+            📥 Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowStock((s) => !s)}
+            className="inline-flex h-10 items-center rounded-lg border border-orange/60 bg-orange/10 px-4 text-[10px] font-bold tracking-[0.16em] text-orange uppercase"
+          >
+            ⚙️ Tienda y Stock
+          </button>
+
 <button
   type="button"
   onClick={() => void load()}
@@ -255,6 +340,61 @@ function OrdersPage() {
             </button>
           </div>
         </div>
+                {showStock ? (
+          <div className="mt-5 rounded-2xl border border-orange/40 bg-ink-2 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div>
+                <p className="font-display text-lg uppercase">Estado de la tienda</p>
+                <p className="text-xs text-muted">
+                  Si cierras la tienda, los clientes verán un aviso y no podrán enviar pedidos.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingConfig}
+                onClick={() => void toggleStore(!storeOpen)}
+                className={`h-11 rounded-lg px-5 text-xs font-bold tracking-[0.16em] uppercase ${
+                  storeOpen
+                    ? "bg-emerald-500 text-ink"
+                    : "bg-red-500 text-white"
+                }`}
+              >
+                {storeOpen ? "🟢 TIENDA ABIERTA" : "🔴 TIENDA CERRADA"}
+              </button>
+            </div>
+            <div className="mt-4">
+              <p className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+                Toca un plato para marcarlo como AGOTADO / DISPONIBLE:
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {MENU.map((item) => {
+                  const isOut = soldOutIds.includes(item.id)
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={savingConfig}
+                      onClick={() => {
+                        const next = isOut
+                          ? soldOutIds.filter((id) => id !== item.id)
+                          : [...soldOutIds, item.id]
+                        void toggleStore(storeOpen, next)
+                      }}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                        isOut
+                          ? "border-red-500/60 bg-red-500/15 text-red-300 line-through"
+                          : "border-line bg-ink text-cream hover:border-orange"
+                      }`}
+                    >
+                      {item.name} {isOut ? "(AGOTADO)" : "✓"}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-line bg-ink-2 p-4">
             <p className="text-[10px] tracking-[0.16em] text-muted uppercase">Caja hoy</p>
