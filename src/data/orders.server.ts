@@ -197,3 +197,33 @@ export async function saveStoreConfig(config: StoreConfig) {
   })
 }
 
+export async function findOrderPublic(name: string, phone: string) {
+  const cleanName = name.trim().toLowerCase().replace(/'/g, "")
+  const digits = phone.replace(/\D/g, "")
+  if (cleanName.length < 2 || digits.length < 9) return null
+  return withDatabase(async (db) => {
+    const rows = await db.execute(
+      `select reference, mode, customer_name, items, total, status, created_at
+         from orders
+        where reference != 'ALA-CONFIG'
+          and lower(customer_name) like '%${cleanName}%'
+          and notes like '%${digits}%'
+        order by created_at desc
+        limit 1`,
+    )
+    const r = rows[0]
+    if (!r) return null
+    return {
+      reference: String(r.reference),
+      mode: String(r.mode) as "delivery" | "reserva",
+      customerName: String(r.customer_name),
+      items: (typeof r.items === "string" ? JSON.parse(r.items) : r.items) as Array<{
+        name: string
+        qty: number
+      }>,
+      total: Number(r.total),
+      status: String(r.status) as "pending" | "paid" | "delivered",
+      createdAt: String(r.created_at),
+    }
+  })
+}
