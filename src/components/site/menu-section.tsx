@@ -2,6 +2,8 @@ import { useState } from "react"
 
 import { EXTRAS, WING_FLAVORS, formatSoles } from "#/data/menu"
 
+import type { StoreConfig } from "#/data/orders.server"
+
 const SAUCE_STYLES: Record<string, { fill: string; glow: string }> = {
   "salsa-bbq": { fill: "#9E2A1C", glow: "rgba(210, 55, 35, 0.75)" },
   "salsa-bbq-hot": { fill: "#E62E1B", glow: "rgba(255, 60, 40, 0.8)" },
@@ -98,7 +100,7 @@ function WingBone({
   )
 }
 
-export function MenuSection() {
+export function MenuSection({ store }: { store?: StoreConfig }) {
   const [ratings, setRatings] = useState<Record<string, number>>({})
   const [hovered, setHovered] = useState<Record<string, number>>({})
 
@@ -129,25 +131,41 @@ export function MenuSection() {
             const hoverScore = hovered[flavor.id] ?? 0
             const activeCount = hoverScore > 0 ? hoverScore : score
             const sauce = getSauceColor(flavor.id, flavor.name)
+                      const isOut = store?.soldOutIds.includes(flavor.id)
+
 
             return (
-              <article
+            
+                              <article
                 key={flavor.id}
-                className="group relative flex flex-col gap-4 bg-ink p-5 transition-colors hover:bg-ink-2 sm:p-7"
+                className={`group relative flex flex-col gap-4 bg-ink p-5 transition-colors hover:bg-ink-2 sm:p-7 ${
+                  isOut ? "opacity-55" : ""
+                }`}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-baseline gap-3">
                     <span className="text-[10px] tabular-nums text-muted">
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <h3 className="font-display text-xl leading-none uppercase sm:text-2xl">
+                    <h3
+                      className={`font-display text-xl leading-none uppercase sm:text-2xl ${
+                        isOut ? "line-through text-muted" : ""
+                      }`}
+                    >
                       {flavor.name}
                     </h3>
                   </div>
-                  <span className="shrink-0 rounded-full border border-line px-3 py-1 font-display text-sm text-orange">
-                    S/ {flavor.price}
-                  </span>
+                  {isOut ? (
+                    <span className="shrink-0 rounded-full border border-red-500/50 bg-red-500/15 px-3 py-1 text-[10px] font-bold tracking-[0.14em] text-red-400 uppercase">
+                      Agotado
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full border border-line px-3 py-1 font-display text-sm text-orange">
+                      S/ {flavor.price}
+                    </span>
+                  )}
                 </div>
+
                 <p className="text-sm leading-relaxed text-muted">
                   {flavor.description}
                 </p>
@@ -213,24 +231,41 @@ export function MenuSection() {
             </p>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {EXTRAS.map((extra) => (
-              <article
-                key={extra.id}
-                className="flex flex-col gap-2 rounded-xl border border-line bg-ink-2 p-4 transition-colors hover:border-orange/50"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h4 className="font-display text-base uppercase">
-                    {extra.name}
-                  </h4>
-                  <span className="text-xs tabular-nums text-orange">
-                    S/ {extra.price}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-muted">
-                  {extra.description}
-                </p>
-              </article>
-            ))}
+                     
+            {EXTRAS.map((extra) => {
+              const isOut = store?.soldOutIds.includes(extra.id)
+              return (
+                <article
+                  key={extra.id}
+                  className={`flex flex-col gap-2 rounded-xl border border-line bg-ink-2 p-4 transition-colors hover:border-orange/50 ${
+                    isOut ? "opacity-55" : ""
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h4
+                      className={`font-display text-base uppercase ${
+                        isOut ? "line-through text-muted" : ""
+                      }`}
+                    >
+                      {extra.name}
+                    </h4>
+                    {isOut ? (
+                      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[9px] font-bold tracking-wider text-red-400 uppercase">
+                        Agotado
+                      </span>
+                    ) : (
+                      <span className="text-xs tabular-nums text-orange">
+                        S/ {extra.price}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted">
+                    {extra.description}
+                  </p>
+                </article>
+              )
+            })}
+
           </div>
           <p className="mt-4 text-xs text-muted">
             Precios en soles. Alitas desde {formatSoles(20)}.
