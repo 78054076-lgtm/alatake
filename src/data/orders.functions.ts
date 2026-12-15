@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
+import { MENU } from "#/data/menu"
 
 import {
   type NewOrder,
@@ -46,6 +47,13 @@ export const submitOrder = createServerFn({ method: "POST" })
     const cfg = await getStoreConfig()
     if (!cfg.isOpen) {
       throw new Error(cfg.closedMessage)
+    }
+    const soldOutNames = new Set(
+      MENU.filter((m) => cfg.soldOutIds.includes(m.id)).map((m) => m.name),
+    )
+    const blocked = data.items.find((i) => soldOutNames.has(i.name))
+    if (blocked) {
+      throw new Error(`Lo sentimos, "${blocked.name}" se acaba de agotar.`)
     }
     const order = data as NewOrder
     const row = await createOrder(order)
