@@ -7,6 +7,7 @@ import {
   type StoreConfig,
   createOrder,
   endOwnerSession,
+  findOrderPublic,
   getStoreConfig,
   isOwnerSession,
   listOrders,
@@ -110,3 +111,13 @@ export const updateStoreConfig = createServerFn({ method: "POST" })
     await saveStoreConfig(data as StoreConfig)
     return { ok: true as const }
   })
+
+export const trackOrder = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      name: z.string().trim().min(2).max(80),
+      phone: z.string().trim().min(9).max(20),
+    }),
+  )
+  .handler(async ({ data }) => findOrderPublic(data.name, data.phone))
+
