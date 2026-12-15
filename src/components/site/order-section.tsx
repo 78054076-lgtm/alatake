@@ -1,3 +1,4 @@
+import type { StoreConfig } from "#/data/orders.server"
 import { useHydrated, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
@@ -61,9 +62,10 @@ function formatHumanTime(value: string) {
   return `${hour12}:${pad(minute ?? 0)} ${suffix}`
 }
 
-export function OrderSection() {
+export function OrderSection({ store }: { store?: StoreConfig }) {
   const [mode, setMode] = useState<Mode>("delivery")
   const [productId, setProductId] = useState(MENU[0]?.id ?? "")
+  const availableMenu = MENU.filter((m) => !store?.soldOutIds.includes(m.id))
   const [qty, setQty] = useState(1)
   const [lines, setLines] = useState<Line[]>([])
   const [name, setName] = useState("")
@@ -305,9 +307,25 @@ const [address, setAddress] = useState("")
               Te acompañamos paso a paso.
             </p>
           </div>
+          
+          <div className="relative mt-10 overflow-hidden rounded-2xl border border-line bg-ink-2">
+            {store && !store.isOpen ? (
+              <div className="grid min-h-[340px] place-items-center bg-ink-2/95 p-8 text-center">
+                <div className="max-w-md rounded-2xl border border-red-500/40 bg-red-500/10 p-6 sm:p-8">
+                  <span className="inline-block rounded-full bg-red-500 px-3 py-1 text-[10px] font-bold tracking-[0.18em] text-white uppercase">
+                    Tienda Cerrada
+                  </span>
+                  <h3 className="mt-4 font-display text-3xl text-cream uppercase">
+                    {store.closedMessage}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    En este momento no estamos recibiendo pedidos online. Vuelve pronto para disfrutar tus alitas.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+            <div className={`grid md:grid-cols-[1.05fr_1fr] ${store && !store.isOpen ? "hidden" : ""}`} data-tut="layout">
 
-          <div className="mt-10 overflow-hidden rounded-2xl border border-line bg-ink-2">
-            <div className="grid md:grid-cols-[1.05fr_1fr]" data-tut="layout">
               <div className="form-pane flex flex-col gap-7 border-b border-line p-5 sm:p-8 md:border-r md:border-b-0">
                 <fieldset>
                   <legend className={labelClass}>
