@@ -46,8 +46,8 @@ function Home() {
       ) : null}
       <Hero />
       <Marquee />
-     <OrderSection store={store} />
-<MenuSection store={store} />
+           <OrderSection store={store} />
+      <MenuSection store={store} />
       <GuideSection />
       <ClosingCta />
       <Footer />
