@@ -1,5 +1,5 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { formatSoles } from "#/data/menu"
 import {
@@ -29,6 +29,25 @@ function OrdersPage() {
   const [openReceipt, setOpenReceipt] = useState<Order | null>(null)
 
   const [session, setSession] = useState(0)
+ 
+  const [soundOn, setSoundOn] = useState(false)
+  const prevCount = useRef<number | null>(null)
+  useEffect(() => {
+    if (prevCount.current !== null && orders.length > prevCount.current && soundOn) {
+      const ctx = new AudioContext()
+      const osc = ctx.createOscillator()
+      osc.frequency.value = 880
+      osc.connect(ctx.destination)
+      osc.start()
+      osc.stop(ctx.currentTime + 0.35)
+    }
+    prevCount.current = orders.length
+  }, [orders.length, soundOn])
+  useEffect(() => {
+    if (!authed) return
+    const id = setInterval(() => void load(), 15000)
+    return () => clearInterval(id)
+  }, [authed])
 
   async function load() {
     try {
@@ -149,13 +168,21 @@ function OrdersPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
-            >
-              Actualizar
-            </button>
+         <button
+  type="button"
+  onClick={() => setSoundOn((s) => !s)}
+  className="inline-flex h-10 items-center rounded-lg border border-orange px-4 text-[10px] font-bold tracking-[0.16em] text-orange uppercase"
+>
+  {soundOn ? "🔔 Timbre ON" : "🔕 Activar timbre"}
+</button>
+<button
+  type="button"
+  onClick={() => void load()}
+  className="inline-flex h-10 items-center rounded-lg border border-line px-4 text-[10px] font-bold tracking-[0.16em] uppercase hover:border-orange hover:text-orange"
+>
+  Actualizar
+</button>
+
             <button
               type="button"
               onClick={async () => {
@@ -250,16 +277,28 @@ function OrdersPage() {
                   ))}
                 </ul>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {order.receiptData ? (
-                    <button
-                      type="button"
-                      onClick={() => setOpenReceipt(order)}
-                      className="inline-flex h-9 items-center rounded-lg bg-cream px-3 text-[10px] font-bold tracking-[0.14em] text-ink uppercase"
-                    >
-                      Ver captura de Yape
-                    </button>
-                  ) : null}
+               <div className="mt-4 flex flex-wrap gap-2">
+  {order.receiptData ? (
+    <button
+      type="button"
+      onClick={() => setOpenReceipt(order)}
+      className="inline-flex h-9 items-center rounded-lg bg-cream px-3 text-[10px] font-bold tracking-[0.14em] text-ink uppercase"
+    >
+      Ver captura de Yape
+    </button>
+  ) : null}
+  {order.notes?.match(/9\d{8}/) ? (
+    <a
+href={`https://wa.me{order.notes.match(/9\d{8}/)?.[0]}?text=${encodeURIComponent(`¡Hola ${order.customerName}! Confirmamos tu pedido ${order.reference} de ALA TAKE.`)}`}
+
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-9 items-center rounded-lg bg-emerald-500/20 px-3 text-[10px] font-bold tracking-[0.14em] text-emerald-300 uppercase"
+    >
+      WhatsApp cliente
+    </a>
+  ) : null}
+
                   {order.status === "pending" ? (
                     <button
                       type="button"
