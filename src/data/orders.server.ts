@@ -38,7 +38,7 @@ export async function startOwnerSession(pin: string) {
   }
   setCookie(SESSION_COOKIE, await signSession(), {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "none",
     secure: true,
     path: "/",
   })
@@ -90,6 +90,7 @@ export async function listOrders() {
               reservation_date, reservation_time, notes, items, total, payment,
               receipt_name, receipt_type, receipt_data, status, created_at
          from orders
+              where reference != 'ALA-CONFIG'
         order by created_at desc
         limit 200`,
     )
@@ -136,6 +137,63 @@ export async function updateOrderStatus(
 export async function removeOrder(id: number) {
   return withDatabase(async (db) => {
     await db.delete(orders).where(eq(orders.id, id))
+  })
+}
+export type StoreConfig = {
+  isOpen: boolean
+  closedMessage: string
+  soldOutIds: string[]
+}
+
+const DEFAULT_CONFIG: StoreConfig = {
+  isOpen: true,
+  closedMessage: "Cerramos por hoy. ¡Volvemos mañana con más alitas!",
+  soldOutIds: [],
+}
+
+export async function getStoreConfig(): Promise<StoreConfig> {
+  return withDatabase(async (db) => {
+    const rows = await db.execute(
+      `select notes from orders where reference = 'ALA-CONFIG' limit 1`,
+    )
+    const raw = rows[0]?.notes
+    if (!raw) return DEFAULT_CONFIG
+    try {
+      const parsed = JSON.parse(String(raw)) as Partial<StoreConfig>
+      return {
+        isOpen: parsed.isOpen ?? true,
+        closedMessage: parsed.closedMessage || DEFAULT_CONFIG.closedMessage,
+        soldOutIds: Array.isArray(parsed.soldOutIds) ? parsed.soldOutIds : [],
+      }
+    } catch {
+      return DEFAULT_CONFIG
+    }
+  })
+}
+
+export async function saveStoreConfig(config: StoreConfig) {
+  return withDatabase(async (db) => {
+    const payload = JSON.stringify(config)
+    const existing = await db.execute(
+      `select id from orders where reference = 'ALA-CONFIG' limit 1`,
+    )
+    if (existing.length > 0) {
+      await db
+        .update(orders)
+        .set({ notes: payload })
+        .where(eq(orders.reference, "ALA-CONFIG"))
+    } else {
+      await db.insert(orders).values({
+        reference: "ALA-CONFIG",
+        mode: "delivery",
+        customerName: "CONFIG",
+        notes: payload,
+        items: [],
+        total: 0,
+        payment: "yape",
+        status: "delivered",
+      })
+    }
   })
 }
 
