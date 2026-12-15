@@ -285,7 +285,8 @@ function OrdersPage() {
 
   return (
     <main className="min-h-screen bg-ink px-4 py-8 sm:px-6">
-      
+            <div className="mx-auto max-w-5xl">
+
              <div className="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="eyebrow">Área del negocio</p>
