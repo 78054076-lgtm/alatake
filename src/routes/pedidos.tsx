@@ -10,7 +10,7 @@ import {
   logoutOwner,
   setOrderStatus,
   updateStoreConfig,
-} from "#/data/orders.functions"X
+} from "#/data/orders.functions"
 
 type Order = Awaited<ReturnType<typeof getOrders>>[number]
 
