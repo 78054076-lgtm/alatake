@@ -394,7 +394,7 @@ const [address, setAddress] = useState("")
                       className={inputClass}
                     >
                       
-                      {MENU.map((item) => {
+                     {MENU.map((item) => {
   const isOut = store?.soldOutIds.includes(item.id)
   return (
     <option key={item.id} value={item.id} disabled={isOut}>
