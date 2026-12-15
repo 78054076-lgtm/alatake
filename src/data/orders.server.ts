@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers"
 import {
   deleteCookie,
   getCookie,
@@ -31,7 +32,7 @@ export async function isOwnerSession() {
 }
 
 export async function startOwnerSession(pin: string) {
-  const expected = (process.env.ADMIN_TOKEN ?? "").trim()
+  const expected = String((env as Record<string, unknown>).ADMIN_TOKEN ?? process.env.ADMIN_TOKEN ?? "").trim()
   if (!expected || pin.replace(/\s|\*|\./g, "") !== expected) {
     return { ok: false as const }
   }
