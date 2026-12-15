@@ -32,9 +32,19 @@ function Home() {
     soldOutIds: [],
   })
 
-  useEffect(() => {
-    void fetchStoreConfig().then(setStore).catch(() => {})
+   useEffect(() => {
+    const sync = () => {
+      void fetchStoreConfig().then(setStore).catch(() => {})
+    }
+    sync()
+    const timer = window.setInterval(sync, 10000)
+    window.addEventListener("focus", sync)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener("focus", sync)
+    }
   }, [])
+  
   const [guideTopic, setGuideTopic] = useState<TopicId | null>(null)
   return (
     <main className="min-h-screen bg-ink text-cream">
