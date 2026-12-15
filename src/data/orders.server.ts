@@ -124,7 +124,6 @@ export async function listOrders() {
     }))
   })
 }
-
 export async function updateOrderStatus(
   id: number,
   status: "pending" | "paid" | "delivered",
@@ -133,3 +132,10 @@ export async function updateOrderStatus(
     await db.update(orders).set({ status }).where(eq(orders.id, id))
   })
 }
+
+export async function removeOrder(id: number) {
+  return withDatabase(async (db) => {
+    await db.delete(orders).where(eq(orders.id, id))
+  })
+}
+
