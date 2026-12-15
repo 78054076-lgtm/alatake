@@ -1,5 +1,6 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
+import { formatSoles } from "#/data/menu"
 
 import {
   deleteOrder,
