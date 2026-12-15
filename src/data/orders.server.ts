@@ -41,7 +41,6 @@ export async function startOwnerSession(pin: string) {
     sameSite: "lax",
     secure: true,
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
   })
   return { ok: true as const }
 }
