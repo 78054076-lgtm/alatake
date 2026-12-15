@@ -1,8 +1,8 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
-import { formatSoles } from "#/data/menu"
 import {
+  deleteOrder,
   getOrders,
   loginOwner,
   logoutOwner,
@@ -31,6 +31,9 @@ function OrdersPage() {
   const [session, setSession] = useState(0)
  
   const [soundOn, setSoundOn] = useState(false)
+    const [filter, setFilter] = useState<"all" | "pending" | "paid" | "delivered">("all")
+  const [search, setSearch] = useState("")
+  const [copiedId, setCopiedId] = useState<number | null>(null)
   const prevCount = useRef<number | null>(null)
   useEffect(() => {
     if (prevCount.current !== null && orders.length > prevCount.current && soundOn) {
@@ -96,11 +99,40 @@ function OrdersPage() {
     }
   }
 
-  async function changeStatus(order: Order, status: "pending" | "paid") {
+    async function changeStatus(
+    order: Order,
+    status: "pending" | "paid" | "delivered",
+  ) {
     setBusy(true)
     await setOrderStatus({ data: { id: order.id, status } })
     setBusy(false)
     await load()
+  }
+
+  async function handleDelete(order: Order) {
+    if (!window.confirm(`¿Borrar el pedido ${order.reference} de ${order.customerName}?`)) {
+      return
+    }
+    setBusy(true)
+    await deleteOrder({ data: { id: order.id } })
+    setBusy(false)
+    await load()
+  }
+
+  function copyKitchenTicket(order: Order) {
+    const lines = [
+      `🍗 *COMANDA ${order.reference}* (${order.mode === "delivery" ? "DELIVERY" : "RESERVA"})`,
+      `Cliente: ${order.customerName}`,
+      ...order.items.map((i) => `• ${i.qty}× ${i.name}`),
+      order.mode === "delivery"
+        ? `Dirección: ${order.deliveryAddress ?? ""}`
+        : `Hora: ${order.reservationDate ?? ""} ${order.reservationTime ?? ""}`,
+      order.notes ? `Notas: ${order.notes}` : "",
+      `Total: ${formatSoles(order.total)} (${order.payment.toUpperCase()})`,
+    ].filter(Boolean)
+    void navigator.clipboard?.writeText(lines.join("\n"))
+    setCopiedId(order.id)
+    window.setTimeout(() => setCopiedId(null), 2000)
   }
 
   if (!hydrated || authed === null) {
@@ -152,7 +184,34 @@ function OrdersPage() {
     )
   }
 
-  const pending = orders.filter((order) => order.status === "pending").length
+   const pending = orders.filter((order) => order.status === "pending").length
+  const todayStr = new Date().toLocaleDateString("es-PE")
+  const todayOrders = orders.filter(
+    (o) => new Date(o.createdAt).toLocaleDateString("es-PE") === todayStr,
+  )
+  const todaySales = todayOrders.reduce((acc, o) => acc + o.total, 0)
+  const yapeSales = todayOrders
+    .filter((o) => o.payment === "yape")
+    .reduce((acc, o) => acc + o.total, 0)
+
+  const dishCounts = new Map<string, number>()
+  for (const o of orders) {
+    for (const item of o.items) {
+      dishCounts.set(item.name, (dishCounts.get(item.name) ?? 0) + item.qty)
+    }
+  }
+  const topDishes = [...dishCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+
+  const filtered = orders.filter((order) => {
+    if (filter !== "all" && order.status !== filter) return false
+    if (!search.trim()) return true
+    const q = search.toLowerCase()
+    return (
+      order.reference.toLowerCase().includes(q) ||
+      order.customerName.toLowerCase().includes(q) ||
+      (order.notes ?? "").toLowerCase().includes(q)
+    )
+  })
 
   return (
     <main className="min-h-screen bg-ink px-4 py-8 sm:px-6">
@@ -195,7 +254,71 @@ function OrdersPage() {
             </button>
           </div>
         </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-line bg-ink-2 p-4">
+            <p className="text-[10px] tracking-[0.16em] text-muted uppercase">Caja hoy</p>
+            <p className="mt-1 font-display text-2xl text-orange">{formatSoles(todaySales)}</p>
+            <p className="mt-0.5 text-[11px] text-muted">Yape: {formatSoles(yapeSales)}</p>
+          </div>
+          <div className="rounded-2xl border border-line bg-ink-2 p-4">
+            <p className="text-[10px] tracking-[0.16em] text-muted uppercase">Pedidos hoy</p>
+            <p className="mt-1 font-display text-2xl text-cream">{todayOrders.length}</p>
+            <p className="mt-0.5 text-[11px] text-muted">Total: {orders.length}</p>
+          </div>
+          <div className="rounded-2xl border border-line bg-ink-2 p-4">
+            <p className="text-[10px] tracking-[0.16em] text-muted uppercase">Por verificar</p>
+            <p className="mt-1 font-display text-2xl text-orange">{pending}</p>
+            <p className="mt-0.5 text-[11px] text-muted">Pendientes Yape</p>
+          </div>
+          <div className="rounded-2xl border border-line bg-ink-2 p-4">
+            <p className="text-[10px] tracking-[0.16em] text-muted uppercase">Top más pedido</p>
+            {topDishes.length > 0 ? (
+              <ul className="mt-1 space-y-0.5 text-[11px] text-cream">
+                {topDishes.map(([dish, count]) => (
+                  <li key={dish} className="truncate">
+                    <span className="font-bold text-orange">{count}×</span> {dish}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-xs text-muted">Sin ventas aún</p>
+            )}
+          </div>
+        </div>
 
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["all", "Todos"],
+                ["pending", "Por verificar"],
+                ["paid", "En cocina"],
+                ["delivered", "Entregados"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`rounded-full border px-3.5 py-1.5 text-[10px] font-bold tracking-[0.14em] uppercase transition ${
+                  filter === key
+                    ? "border-orange bg-orange text-ink"
+                    : "border-line text-muted hover:text-cream"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            placeholder="Buscar cliente, teléfono o código…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-10 w-full rounded-lg border border-line bg-ink-2 px-3 text-xs text-cream outline-none focus:border-orange sm:w-64"
+          />
+        </div>
+        
         {orders.length === 0 ? (
           <p className="mt-10 rounded-2xl border border-line bg-ink-2 p-8 text-center text-sm text-muted">
             Aún no hay pedidos. Los pedidos de la web aparecen aquí.
@@ -287,10 +410,9 @@ function OrdersPage() {
       Ver captura de Yape
     </button>
   ) : null}
-  {order.notes?.match(/9\d{8}/) ? (
+   {order.notes?.match(/9\d{8}/) ? (
     <a
-href={`https://wa.me{order.notes.match(/9\d{8}/)?.[0]}?text=${encodeURIComponent(`¡Hola ${order.customerName}! Confirmamos tu pedido ${order.reference} de ALA TAKE.`)}`}
-
+         href={`https://wa.me` + `/51${order.notes.match(/9\d{8}/)?.[0]}?text=${encodeURIComponent(`¡Hola ${order.customerName}! Confirmamos tu pedido ${order.reference} de ALA TAKE.`)}`}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-flex h-9 items-center rounded-lg bg-emerald-500/20 px-3 text-[10px] font-bold tracking-[0.14em] text-emerald-300 uppercase"
@@ -298,27 +420,53 @@ href={`https://wa.me{order.notes.match(/9\d{8}/)?.[0]}?text=${encodeURIComponent
       WhatsApp cliente
     </a>
   ) : null}
-
-                  {order.status === "pending" ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void changeStatus(order, "paid")}
-                      className="inline-flex h-9 items-center rounded-lg border border-orange px-3 text-[10px] font-bold tracking-[0.14em] text-orange uppercase"
-                    >
-                      Marcar pagado
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void changeStatus(order, "pending")}
-                      className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[10px] font-bold tracking-[0.14em] text-muted uppercase"
-                    >
-                      Volver a pendiente
-                    </button>
-                  )}
-                </div>
+  <button
+    type="button"
+    onClick={() => copyKitchenTicket(order)}
+    className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[10px] font-bold tracking-[0.14em] text-cream uppercase hover:border-orange"
+  >
+    {copiedId === order.id ? "✓ Copiado" : "Copiar comanda"}
+  </button>
+  {order.status === "pending" ? (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void changeStatus(order, "paid")}
+      className="inline-flex h-9 items-center rounded-lg border border-orange px-3 text-[10px] font-bold tracking-[0.14em] text-orange uppercase"
+    >
+      Pasar a cocina
+    </button>
+  ) : null}
+  {order.status === "paid" ? (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void changeStatus(order, "delivered")}
+      className="inline-flex h-9 items-center rounded-lg border border-sky-400/60 px-3 text-[10px] font-bold tracking-[0.14em] text-sky-300 uppercase"
+    >
+      Marcar entregado
+    </button>
+  ) : null}
+  {order.status !== "pending" ? (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void changeStatus(order, "pending")}
+      className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[10px] font-bold tracking-[0.14em] text-muted uppercase"
+    >
+      Volver a pendiente
+    </button>
+  ) : null}
+  <button
+    type="button"
+    disabled={busy}
+    onClick={() => void handleDelete(order)}
+    className="inline-flex h-9 items-center rounded-lg border border-red-500/40 px-3 text-[10px] font-bold tracking-[0.14em] text-red-400 uppercase hover:bg-red-500/10"
+  >
+    Borrar
+  </button>
+</div>
+            
               </li>
             ))}
           </ul>
