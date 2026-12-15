@@ -15,6 +15,30 @@ import {
 type Order = Awaited<ReturnType<typeof getOrders>>[number]
 
 export const Route = createFileRoute("/pedidos")({ component: OrdersPage })
+function playBell() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    ;[880, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = "triangle"
+      osc.frequency.setValueAtTime(freq, now + i * 0.16)
+      gain.gain.setValueAtTime(0.25, now + i * 0.16)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.65)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + i * 0.16)
+      osc.stop(now + i * 0.16 + 0.7)
+    })
+  } catch {
+    // Ignore autoplay restriction
+  }
+}
 
 const STATUS_LABEL: Record<Order["status"], string> = {
   pending: "Por verificar",
