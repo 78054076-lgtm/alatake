@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { fetchStoreConfig } from "#/data/orders.functions"
+import type { StoreConfig } from "#/data/orders.server"
 
 import {
   GuideSection,
@@ -24,10 +26,24 @@ const NAV_LINKS: SectionLink[] = [
 ]
 
 function Home() {
+    const [store, setStore] = useState<StoreConfig>({
+    isOpen: true,
+    closedMessage: "Cerramos por hoy. ¡Volvemos mañana con más alitas!",
+    soldOutIds: [],
+  })
+
+  useEffect(() => {
+    void fetchStoreConfig().then(setStore).catch(() => {})
+  }, [])
   const [guideTopic, setGuideTopic] = useState<TopicId | null>(null)
   return (
     <main className="min-h-screen bg-ink text-cream">
       <Header onHelp={setGuideTopic} />
+            {!store.isOpen ? (
+        <div className="border-b border-red-500/40 bg-red-500/15 px-4 py-3 text-center text-xs font-bold tracking-[0.12em] text-red-200 uppercase">
+          🔴 {store.closedMessage}
+        </div>
+      ) : null}
       <Hero />
       <Marquee />
       <OrderSection />
