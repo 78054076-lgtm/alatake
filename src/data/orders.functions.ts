@@ -43,7 +43,11 @@ const orderSchema = z.object({
 export const submitOrder = createServerFn({ method: "POST" })
   .validator(orderSchema)
   .handler(async ({ data }) => {
-    const order: NewOrder = data as NewOrder
+    const cfg = await getStoreConfig()
+    if (!cfg.isOpen) {
+      throw new Error(cfg.closedMessage)
+    }
+    const order = data as NewOrder
     const row = await createOrder(order)
     if (!row) throw new Error("No se pudo registrar el pedido")
     return row
