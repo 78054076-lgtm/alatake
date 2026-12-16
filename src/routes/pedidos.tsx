@@ -166,7 +166,7 @@ function OrdersPage() {
     }
   }
 
-    afunction copyTicket(order: Order) {
+    function copyTicket(order: Order) {
   const lines = [
     `🍗 COMANDA ALA TAKE · ${order.reference}`,
     `Cliente: ${order.customerName}`,
