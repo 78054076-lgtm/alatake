@@ -61,6 +61,7 @@ function OrdersPage() {
     const [filter, setFilter] = useState<"all" | "pending" | "paid" | "delivered">("all")
   const [search, setSearch] = useState("")
   const [copiedId, setCopiedId] = useState<number | null>(null)
+  const [ticketModal, setTicketModal] = useState<string | null>(null)
     const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
     const [storeOpen, setStoreOpen] = useState(true)
   const [closedMsg, setClosedMsg] = useState("Cerramos por hoy. ¡Volvemos mañana con más alitas!")
@@ -165,36 +166,30 @@ function OrdersPage() {
     }
   }
 
-    async function copyTicket(order: Order) {
-    const lines = [
-      `🍗 COMANDA ALA TAKE · ${order.reference}`,
-      `Cliente: ${order.customerName}`,
-      order.mode === "delivery"
-        ? `Delivery: ${order.deliveryAddress ?? ""}`
-        : `Reserva: ${order.reservationDate ?? ""} ${order.reservationTime ?? ""}`,
-      order.notes ? `Notas: ${order.notes}` : "",
-      "---",
-      ...order.items.map((it) => `• ${it.qty}x ${it.name}`),
-      `TOTAL: S/ ${order.total.toFixed(2)} (${order.payment})`,
-    ]
-      .filter(Boolean)
-      .join("\n")
+    afunction copyTicket(order: Order) {
+  const lines = [
+    `🍗 COMANDA ALA TAKE · ${order.reference}`,
+    `Cliente: ${order.customerName}`,
+    order.mode === "delivery"
+      ? `Delivery: ${order.deliveryAddress ?? ""}`
+      : `Reserva: ${order.reservationDate ?? ""} ${order.reservationTime ?? ""}`,
+    order.notes ? `Notas: ${order.notes}` : "",
+    "---",
+    ...order.items.map((it) => `• ${it.qty}x ${it.name}`),
+    `TOTAL: S/ ${order.total.toFixed(2)} (${order.payment})`,
+  ]
+    .filter(Boolean)
+    .join("\n")
 
-    try {
-      await navigator.clipboard.writeText(lines)
-    } catch {
-      const area = document.createElement("textarea")
-      area.value = lines
-      area.style.position = "fixed"
-      area.style.opacity = "0"
-      document.body.appendChild(area)
-      area.select()
-      document.execCommand("copy")
-      document.body.removeChild(area)
-    }
-    setCopiedId(order.id)
-    window.setTimeout(() => setCopiedId(null), 2500)
+  setTicketModal(lines)
+  setCopiedId(order.id)
+  window.setTimeout(() => setCopiedId(null), 2500)
+  try {
+    void navigator.clipboard.writeText(lines)
+  } catch {
+    // El modal permite copiar o enviar directo por WhatsApp
   }
+}
   
  async function toggleStore(nextOpen: boolean, nextSoldOut = soldOutIds, nextMsg = closedMsg) {
     setSavingConfig(true)
@@ -334,6 +329,55 @@ function OrdersPage() {
 
   return (
     <main className="min-h-screen bg-ink px-4 py-8 sm:px-6">
+      {ticketModal ? (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div className="w-full max-w-md rounded-2xl border border-orange/50 bg-ink-2 p-5 text-cream">
+      <div className="flex items-center justify-between">
+        <p className="font-display text-lg text-orange uppercase">
+          Comanda lista para cocina
+        </p>
+        <button
+          type="button"
+          onClick={() => setTicketModal(null)}
+          className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted hover:text-cream"
+        >
+          ✕ Cerrar
+        </button>
+      </div>
+      <textarea
+        readOnly
+        rows={9}
+        value={ticketModal}
+        onFocus={(e) => e.currentTarget.select()}
+        className="mt-3 w-full rounded-xl border border-line bg-ink p-3 font-mono text-xs text-cream outline-none"
+      />
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={(e) => {
+            const box = e.currentTarget.parentElement?.previousElementSibling as HTMLTextAreaElement | null
+            if (box) {
+              box.focus()
+              box.select()
+              document.execCommand("copy")
+            }
+          }}
+          className="h-10 rounded-lg bg-orange text-[11px] font-bold tracking-[0.14em] text-ink uppercase"
+        >
+          Copiar texto
+        </button>
+        <a
+                    href={"https://wa.me" + `/?text=${encodeURIComponent(ticketModal)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-emerald-400/50 bg-emerald-500/15 text-[11px] font-bold tracking-[0.14em] text-emerald-300 uppercase"
+        >
+          Mandar a WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+) : null}
             <div className="mx-auto max-w-5xl">
 
              <div className="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
