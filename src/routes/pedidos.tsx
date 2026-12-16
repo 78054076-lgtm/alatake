@@ -180,7 +180,7 @@ function OrdersPage() {
     setStoreOpen(nextOpen)
     setSoldOutIds(nextSoldOut)
     await updateStoreConfig({
-      data: { isOpen: nextOpen, closedMessage: nextMsg, soldOutIds: nextSoldOut },
+                  data: { isOpen: nextOpen, closedMessage: nextMsg, soldOutIds: nextSoldOut, pin: savedPin() },
     })
     setSavingConfig(false)
   }
@@ -375,6 +375,7 @@ function OrdersPage() {
               type="button"
               onClick={async () => {
                 await logoutOwner()
+                                window.sessionStorage.removeItem("ala-pin")
                 setAuthed(false)
               }}
               className="inline-flex h-9 shrink-0 items-center rounded-lg border border-line px-3.5 text-[10px] font-bold tracking-[0.14em] whitespace-nowrap text-muted uppercase transition hover:border-red-400 hover:text-red-300"
