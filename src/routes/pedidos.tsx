@@ -366,7 +366,7 @@ function OrdersPage() {
           Copiar texto
         </button>
         <a
-                    href={"https://wa.me" + `/?text=${encodeURIComponent(ticketModal)}`}
+                             href={"https://wa.me" + "/?text=" + encodeURIComponent(ticketModal)
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-10 items-center justify-center rounded-lg border border-emerald-400/50 bg-emerald-500/15 text-[11px] font-bold tracking-[0.14em] text-emerald-300 uppercase"
