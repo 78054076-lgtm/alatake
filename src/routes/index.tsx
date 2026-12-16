@@ -96,8 +96,8 @@ function Header({ onHelp }: { onHelp: (topic: TopicId) => void }) {
           ALITAS • DELIVERY Y RESERVAS EN CASA
         </p>
 
-        <nav
-          className="hidden items-center gap-7 md:flex"
+              <nav
+          className="hidden items-center gap-6 lg:flex"
           aria-label="Secciones"
         >
           {NAV_LINKS.map((link) => (
@@ -111,18 +111,25 @@ function Header({ onHelp }: { onHelp: (topic: TopicId) => void }) {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <a
+            href="/rastreo"
+            className="inline-flex h-9 items-center rounded-md border border-line bg-ink-2 px-2.5 text-[10px] font-bold tracking-[0.12em] text-cream uppercase transition hover:border-orange hover:text-orange sm:h-10 sm:px-3.5 sm:text-[11px] lg:hidden"
+          >
+            Rastrear
+          </a>
           <HowToHelp
-            className="hidden h-10 md:inline-flex md:h-11"
+            className="inline-flex h-9 px-2.5 text-[10px] sm:h-10 sm:px-3.5 sm:text-[11px] lg:h-11"
             onOpen={onHelp}
           />
           <a
             href="#pedido"
-            className="btn-pop inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-orange px-4 text-[11px] font-bold tracking-[0.16em] text-ink uppercase transition hover:bg-orange-soft sm:h-11 sm:px-5 sm:text-xs"
+            className="btn-pop inline-flex h-9 shrink-0 items-center justify-center rounded-md bg-orange px-3 text-[10px] font-bold tracking-[0.14em] text-ink uppercase sm:h-10 sm:px-4 sm:text-[11px]"
           >
             Pedir ahora
           </a>
         </div>
+
       </div>
     </header>
   )
