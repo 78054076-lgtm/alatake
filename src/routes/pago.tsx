@@ -18,6 +18,7 @@ import { submitOrder } from "#/data/orders.functions"
 export const Route = createFileRoute("/pago")({ component: PayPage })
 
 type Draft = {
+  shippingFee?: number
   mode: "delivery" | "reserva"
   customerName: string
   deliveryAddress: string
@@ -62,13 +63,29 @@ function PayPage() {
     message: string
   } | null>(null)
 
-  const items =
+   const shippingFee = draft?.mode === "delivery" ? (draft.shippingFee ?? 0) : 0
+  const baseItems =
     draft?.lines.flatMap((line) => {
       const item = MENU.find((entry) => entry.id === line.id)
       return item
         ? [{ ...item, qty: line.qty, total: item.price * line.qty }]
         : []
     }) ?? []
+  const items =
+    shippingFee > 0
+      ? [
+          ...baseItems,
+          {
+            id: "delivery-fee",
+            name: "Delivery",
+            price: shippingFee,
+            qty: 1,
+            total: shippingFee,
+            category: "extras" as const,
+            description: "Costo de envío",
+          },
+        ]
+      : baseItems
   const total = items.reduce((sum, item) => sum + item.total, 0)
 
   async function handleFile(file: File | undefined) {
