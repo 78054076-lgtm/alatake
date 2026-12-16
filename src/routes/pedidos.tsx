@@ -142,21 +142,27 @@ function OrdersPage() {
     }
   }
 
-  async function changeStatus(
+   async function changeStatus(
     order: Order,
     status: "pending" | "paid" | "delivered",
   ) {
-    setBusy(true)
-    await setOrderStatus({ data: { id: order.id, status, pin: savedPin() } })
-    setBusy(false)
-    await load()
+    setOrders((prev) =>
+      prev.map((o) => (o.id === order.id ? { ...o, status } : o)),
+    )
+    try {
+      await setOrderStatus({ data: { id: order.id, status, pin: savedPin() } })
+    } finally {
+      void load()
+    }
   }
 
   async function handleDelete(order: Order) {
-    setBusy(true)
-    await deleteOrder({ data: { id: order.id, pin: savedPin() } })
-    setBusy(false)
-    await load()
+    setOrders((prev) => prev.filter((o) => o.id !== order.id))
+    try {
+      await deleteOrder({ data: { id: order.id, pin: savedPin() } })
+    } finally {
+      void load()
+    }
   }
 
   function copyKitchenTicket(order: Order) {
@@ -396,7 +402,6 @@ function OrdersPage() {
               </div>
               <button
                 type="button"
-                disabled={savingConfig}
                 onClick={() => void toggleStore(!storeOpen)}
                 className={`h-11 rounded-lg px-5 text-xs font-bold tracking-[0.16em] uppercase ${
                   storeOpen
@@ -418,7 +423,6 @@ function OrdersPage() {
                     <button
                       key={item.id}
                       type="button"
-                      disabled={savingConfig}
                       onClick={() => {
                         const next = isOut
                           ? soldOutIds.filter((id) => id !== item.id)
@@ -643,18 +647,16 @@ function OrdersPage() {
       Volver a pendiente
     </button>
   ) : null}
-                     <button
+                                         <button
                       type="button"
-                      disabled={busy}
-                      onClick={async () => {
+                      onClick={(e) => {
+                        e.stopPropagation()
                         if (confirmDeleteId !== order.id) {
                           setConfirmDeleteId(order.id)
-                          window.setTimeout(() => setConfirmDeleteId(null), 4000)
                           return
                         }
                         setConfirmDeleteId(null)
-                        await deleteOrder({ data: { id: order.id } })
-                        void load()
+                        void handleDelete(order)
                       }}
                       className={`inline-flex h-9 items-center rounded-lg border px-3 text-[10px] font-bold tracking-[0.14em] uppercase transition ${
                         confirmDeleteId === order.id
