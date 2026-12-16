@@ -85,11 +85,16 @@ function OrdersPage() {
     return () => clearInterval(id)
   }, [authed])
 
+  const savedPin = () =>
+    typeof window !== "undefined"
+      ? (window.sessionStorage.getItem("ala-pin") ?? undefined)
+      : undefined
+
   async function load() {
     try {
-      const rows = await getOrders()
+      const rows = await getOrders({ data: { pin: savedPin() } })
       setOrders(rows)
-            const cfg = await fetchStoreConfig()
+      const cfg = await fetchStoreConfig()
       setStoreOpen(cfg.isOpen)
       setClosedMsg(cfg.closedMessage)
       setSoldOutIds(cfg.soldOutIds)
@@ -101,7 +106,7 @@ function OrdersPage() {
 
   useEffect(() => {
     let active = true
-    getOrders()
+    getOrders({ data: { pin: savedPin() } })
       .then((rows) => {
         if (!active) return
         setOrders(rows)
@@ -125,6 +130,7 @@ function OrdersPage() {
         setError("Clave incorrecta.")
         return
       }
+      window.sessionStorage.setItem("ala-pin", result.pin)
       setPin("")
       setAuthed(true)
       setSession((value) => value + 1)
@@ -136,22 +142,19 @@ function OrdersPage() {
     }
   }
 
-    async function changeStatus(
+  async function changeStatus(
     order: Order,
     status: "pending" | "paid" | "delivered",
   ) {
     setBusy(true)
-    await setOrderStatus({ data: { id: order.id, status } })
+    await setOrderStatus({ data: { id: order.id, status, pin: savedPin() } })
     setBusy(false)
     await load()
   }
 
   async function handleDelete(order: Order) {
-    if (!window.confirm(`¿Borrar el pedido ${order.reference} de ${order.customerName}?`)) {
-      return
-    }
     setBusy(true)
-    await deleteOrder({ data: { id: order.id } })
+    await deleteOrder({ data: { id: order.id, pin: savedPin() } })
     setBusy(false)
     await load()
   }
