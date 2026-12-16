@@ -165,20 +165,35 @@ function OrdersPage() {
     }
   }
 
-  function copyKitchenTicket(order: Order) {
+    async function copyTicket(order: Order) {
     const lines = [
-      `🍗 *COMANDA ${order.reference}* (${order.mode === "delivery" ? "DELIVERY" : "RESERVA"})`,
+      `🍗 COMANDA ALA TAKE · ${order.reference}`,
       `Cliente: ${order.customerName}`,
-      ...order.items.map((i) => `• ${i.qty}× ${i.name}`),
       order.mode === "delivery"
-        ? `Dirección: ${order.deliveryAddress ?? ""}`
-        : `Hora: ${order.reservationDate ?? ""} ${order.reservationTime ?? ""}`,
+        ? `Delivery: ${order.deliveryAddress ?? ""}`
+        : `Reserva: ${order.reservationDate ?? ""} ${order.reservationTime ?? ""}`,
       order.notes ? `Notas: ${order.notes}` : "",
-      `Total: ${formatSoles(order.total)} (${order.payment.toUpperCase()})`,
-    ].filter(Boolean)
-    void navigator.clipboard?.writeText(lines.join("\n"))
+      "---",
+      ...order.items.map((it) => `• ${it.qty}x ${it.name}`),
+      `TOTAL: S/ ${order.total.toFixed(2)} (${order.payment})`,
+    ]
+      .filter(Boolean)
+      .join("\n")
+
+    try {
+      await navigator.clipboard.writeText(lines)
+    } catch {
+      const area = document.createElement("textarea")
+      area.value = lines
+      area.style.position = "fixed"
+      area.style.opacity = "0"
+      document.body.appendChild(area)
+      area.select()
+      document.execCommand("copy")
+      document.body.removeChild(area)
+    }
     setCopiedId(order.id)
-    window.setTimeout(() => setCopiedId(null), 2000)
+    window.setTimeout(() => setCopiedId(null), 2500)
   }
   
  async function toggleStore(nextOpen: boolean, nextSoldOut = soldOutIds, nextMsg = closedMsg) {
