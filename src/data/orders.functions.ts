@@ -62,9 +62,19 @@ export const submitOrder = createServerFn({ method: "POST" })
     return row
   })
 
+async function checkAuth(pin?: string) {
+  if (await isOwnerSession()) return true
+  const expected = process.env.ADMIN_TOKEN?.trim()
+  return Boolean(expected && pin && pin.trim() === expected)
+}
+
 export const loginOwner = createServerFn({ method: "POST" })
   .validator(z.object({ pin: z.string().min(4).max(32) }))
-  .handler(async ({ data }) => startOwnerSession(data.pin))
+  .handler(async ({ data }) => {
+    const ok = await startOwnerSession(data.pin)
+    if (!ok) return { ok: false as const }
+    return { ok: true as const, pin: data.pin.trim() }
+  })
 
 export const logoutOwner = createServerFn({ method: "POST" }).handler(
   async () => {
@@ -73,27 +83,40 @@ export const logoutOwner = createServerFn({ method: "POST" }).handler(
   },
 )
 
-export const getOrders = createServerFn({ method: "GET" }).handler(async () => {
-  if (!(await isOwnerSession())) throw new Error("No autorizado")
-  return listOrders()
-})
+export const getOrders = createServerFn({ method: "GET" })
+  .validator(z.object({ pin: z.string().optional() }).optional())
+  .handler(async ({ data }) => {
+    if (!(await checkAuth(data?.pin))) throw new Error("No autorizado")
+    return listOrders()
+  })
 
 export const setOrderStatus = createServerFn({ method: "POST" })
   .validator(
-    z.object({ id: z.number().int(), status: z.enum(["pending", "paid", "delivered"]) }),
+    z.object({
+      id: z.number().int(),
+      status: z.enum(["pending", "paid", "delivered"]),
+      pin: z.string().optional(),
+    }),
   )
   .handler(async ({ data }) => {
-    if (!(await isOwnerSession())) throw new Error("No autorizado")
+    if (!(await checkAuth(data.pin))) throw new Error("No autorizado")
     await updateOrderStatus(data.id, data.status)
     return { ok: true as const }
   })
+
 export const deleteOrder = createServerFn({ method: "POST" })
-  .validator(z.object({ id: z.number().int().positive() }))
+  .validator(
+    z.object({
+      id: z.number().int().positive(),
+      pin: z.string().optional(),
+    }),
+  )
   .handler(async ({ data }) => {
-    if (!(await isOwnerSession())) throw new Error("No autorizado")
+    if (!(await checkAuth(data.pin))) throw new Error("No autorizado")
     await removeOrder(data.id)
     return { ok: true as const }
   })
+
 export const fetchStoreConfig = createServerFn({ method: "GET" }).handler(
   async () => getStoreConfig(),
 )
@@ -104,11 +127,16 @@ export const updateStoreConfig = createServerFn({ method: "POST" })
       isOpen: z.boolean(),
       closedMessage: z.string().min(3).max(200),
       soldOutIds: z.array(z.string()),
+      pin: z.string().optional(),
     }),
   )
   .handler(async ({ data }) => {
-    if (!(await isOwnerSession())) throw new Error("No autorizado")
-    await saveStoreConfig(data as StoreConfig)
+    if (!(await checkAuth(data.pin))) throw new Error("No autorizado")
+    await saveStoreConfig({
+      isOpen: data.isOpen,
+      closedMessage: data.closedMessage,
+      soldOutIds: data.soldOutIds,
+    })
     return { ok: true as const }
   })
 
