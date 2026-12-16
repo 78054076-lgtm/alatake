@@ -189,7 +189,6 @@ function OrdersPage() {
   } catch {
     // El modal permite copiar o enviar directo por WhatsApp
   }
-}
   
  async function toggleStore(nextOpen: boolean, nextSoldOut = soldOutIds, nextMsg = closedMsg) {
     setSavingConfig(true)
